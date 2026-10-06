@@ -1,0 +1,291 @@
+// server/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ======================================================
+// ENUMS
+// ======================================================
+
+enum Role {
+  SUPER_ADMIN
+  SUPER_MANAGER
+  CENTER_ADMIN
+  MANAGER
+  STAFF
+}
+
+enum AuditAction {
+  // Authentication
+  LOGIN
+  LOGOUT
+  PASSWORD_CHANGED
+
+  // User Management
+  USER_CREATED
+  USER_UPDATED
+  USER_ACTIVATED
+  USER_DEACTIVATED
+  USER_ROLE_CHANGED
+
+  // Center Management
+  CENTER_CREATED
+  CENTER_UPDATED
+  CENTER_ACTIVATED
+  CENTER_DEACTIVATED
+
+  // Global Taxonomy Master Data
+  GLOBAL_ORGANIZATION_CREATED
+  GLOBAL_ORGANIZATION_UPDATED
+  GLOBAL_ORGANIZATION_ACTIVATED
+  GLOBAL_ORGANIZATION_DEACTIVATED
+  GLOBAL_SERVICE_CREATED
+  GLOBAL_SERVICE_UPDATED
+  GLOBAL_SERVICE_ACTIVATED
+  GLOBAL_SERVICE_DEACTIVATED
+
+  // Local Organization Management
+  ORGANIZATION_CREATED
+  ORGANIZATION_UPDATED
+  ORGANIZATION_ACTIVATED
+  ORGANIZATION_DEACTIVATED
+
+  // Local Service Management
+  SERVICE_CREATED
+  SERVICE_UPDATED
+  SERVICE_ACTIVATED
+  SERVICE_DEACTIVATED
+
+  // Financial Reporting Configuration
+  FINANCIAL_REPORTING_ENABLED
+  FINANCIAL_REPORTING_DISABLED
+
+  // Reports
+  REPORT_CREATED
+  REPORT_UPDATED
+  REPORT_SUBMITTED
+  REPORT_EDITED
+
+  // Exports
+  EXCEL_EXPORT
+  PDF_EXPORT
+}
+
+// ======================================================
+// GLOBAL ORGANIZATION
+// ======================================================
+model GlobalOrganization {
+  id        String          @id @default(uuid())
+  name      String          @unique
+  code      String          @unique
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  organizations  Organization[]
+  globalServices GlobalService[]
+
+  @@index([isActive])
+  @@map("global_organizations")
+}
+
+// ======================================================
+// GLOBAL SERVICE
+// ======================================================
+model GlobalService {
+  id                   String             @id @default(uuid())
+  globalOrganizationId String
+  name                 String
+  code                 String
+  isActive             Boolean            @default(true)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  globalOrganization   GlobalOrganization @relation(fields: [globalOrganizationId], references: [id], onDelete: Restrict)
+  services             Service[]
+
+  @@unique([globalOrganizationId, code])
+  @@index([globalOrganizationId])
+  @@index([globalOrganizationId, isActive])
+  @@map("global_services")
+}
+
+// ======================================================
+// CENTER
+// ======================================================
+model Center {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users         User[]
+  organizations Organization[]
+  reports       DailyReport[]
+
+  @@index([isActive])
+  @@map("centers")
+}
+
+// ======================================================
+// USER
+// ======================================================
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  passwordHash   String
+  fullName       String
+  username String @unique
+  role           Role     @default(STAFF)
+  isActive       Boolean  @default(true)
+  centerId       String?
+  organizationId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  center       Center?       @relation(fields: [centerId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  reports      DailyReport[] @relation("SubmittedReports")
+  auditLogs    AuditLog[]
+
+  @@index([centerId])
+  @@index([organizationId])
+  @@index([role])
+  @@index([isActive])
+  @@index([centerId, role])
+  @@index([centerId, organizationId])
+  @@map("users")
+}
+
+// ======================================================
+// LOCAL ORGANIZATION
+// ======================================================
+model Organization {
+  id                    String              @id @default(uuid())
+  centerId              String
+  name                  String
+  code                  String
+  globalOrganizationId  String?
+  moneyReportingEnabled Boolean             @default(false)
+  availableFrom         DateTime?           @db.Date
+  isActive              Boolean             @default(true)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  center             Center              @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  globalOrganization GlobalOrganization? @relation(fields: [globalOrganizationId], references: [id], onDelete: SetNull)
+  users              User[]
+  services           Service[]
+  reports            DailyReport[]
+
+  @@unique([centerId, code])
+  @@unique([centerId, name])
+  @@index([centerId])
+  @@index([centerId, isActive])
+  @@index([globalOrganizationId])
+  @@index([globalOrganizationId, isActive])
+  @@map("organizations")
+}
+
+// ======================================================
+// LOCAL SERVICE
+// ======================================================
+model Service {
+  id                    String         @id @default(uuid())
+  organizationId        String
+  globalServiceId       String?
+  name                  String
+  code                  String
+  moneyReportingEnabled Boolean        @default(false)
+  availableFrom         DateTime?      @db.Date
+  isActive              Boolean        @default(true)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  globalService GlobalService? @relation(fields: [globalServiceId], references: [id], onDelete: SetNull)
+  reportItems   ReportItem[]
+
+  @@unique([organizationId, code])
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([organizationId, isActive])
+  @@index([globalServiceId])
+  @@index([globalServiceId, isActive])
+  @@map("services")
+}
+
+// ======================================================
+// DAILY REPORT
+// ======================================================
+model DailyReport {
+  id             String   @id @default(uuid())
+  centerId       String
+  organizationId String
+  submittedById  String
+  reportDate     DateTime @db.Date
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  center       Center       @relation(fields: [centerId], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  submittedBy  User         @relation("SubmittedReports", fields: [submittedById], references: [id], onDelete: Restrict)
+  items        ReportItem[]
+
+  @@unique([submittedById, reportDate])
+  @@index([centerId, reportDate])
+  @@index([organizationId, reportDate])
+  @@index([submittedById, reportDate])
+  @@index([reportDate])
+  @@index([centerId, organizationId, reportDate])
+  @@map("daily_reports")
+}
+
+// ======================================================
+// REPORT ITEM
+// ======================================================
+model ReportItem {
+  id           String   @id @default(uuid())
+  reportId     String
+  serviceId    String
+  serviceCount Int
+  moneyReceived Decimal? @db.Decimal(14, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  report  DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  service Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([reportId, serviceId])
+  @@index([reportId])
+  @@index([serviceId])
+  @@map("report_items")
+}
+
+// ======================================================
+// AUDIT LOG
+// ======================================================
+model AuditLog {
+  id          String      @id @default(uuid())
+  userId      String?
+  action      AuditAction
+  entityType  String
+  entityId    String?
+  description String?     @db.Text
+  createdAt   DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
