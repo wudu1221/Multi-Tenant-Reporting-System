@@ -69,11 +69,6 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         path: '/super-manager/centers',
         icon: Globe,
       },
-      {
-        name: 'Exports & Reports',
-        path: '/super-manager/reports',
-        icon: FileText,
-      },
     ],
 
     ADMIN: [
@@ -143,11 +138,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         path: '/manager/staff',
         icon: Users,
       },
-      {
-        name: 'Exports & Reports',
-        path: '/manager/reports',
-        icon: FileText,
-      },
+
     ],
 
     STAFF: [

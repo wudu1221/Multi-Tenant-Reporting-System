@@ -110,13 +110,13 @@ export default function SuperManagerDashboardPage() {
           >
             Export All Excel
           </button>
-          <button
+          {/* <button
             disabled={exporting}
             onClick={() => handleExport('pdf')}
             className="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-medium transition-colors disabled:opacity-50"
           >
             Export All PDF
-          </button>
+          </button> */}
         </div>
       </div>
 

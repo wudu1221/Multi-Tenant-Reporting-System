@@ -28,11 +28,4 @@ export const managerService = {
     return response.data;
   },
 
-  exportPdf: async (params) => {
-    const response = await api.get('/export/manager/pdf', {
-      params,
-      responseType: 'blob',
-    });
-    return response.data;
-  },
 };

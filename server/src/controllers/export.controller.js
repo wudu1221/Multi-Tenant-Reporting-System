@@ -18,23 +18,6 @@ const exportManagerExcel = async (req, res, next) => {
   }
 };
 
-// 2. Manager PDF Export
-const exportManagerPdf = async (req, res, next) => {
-  try {
-    const pdfDoc = await exportService.generateManagerPdf(req.user, req.query);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=Manager_Report_${Date.now()}.pdf`
-    );
-
-    pdfDoc.pipe(res);
-    pdfDoc.end();
-  } catch (err) {
-    next(err);
-  }
-};
-
 // 3. Super Manager Excel Export
 const exportSuperManagerExcel = async (req, res, next) => {
   try {
@@ -55,26 +38,7 @@ const exportSuperManagerExcel = async (req, res, next) => {
   }
 };
 
-// 4. Super Manager PDF Export
-const exportSuperManagerPdf = async (req, res, next) => {
-  try {
-    const pdfDoc = await exportService.generateSuperManagerPdf(req.query);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=Global_Report_${Date.now()}.pdf`
-    );
-
-    pdfDoc.pipe(res);
-    pdfDoc.end();
-  } catch (err) {
-    next(err);
-  }
-};
-
 module.exports = {
   exportManagerExcel,
-  exportManagerPdf,
   exportSuperManagerExcel,
-  exportSuperManagerPdf,
 };

@@ -28,12 +28,4 @@ export const superManagerService = {
     return response.data;
   },
 
-  // Export PDF for All-Centers / Super Manager
-  exportPdf: async (params) => {
-    const response = await api.get('/export/super-manager/pdf', {
-      params,
-      responseType: 'blob',
-    });
-    return response.data;
-  },
 };
