@@ -19,7 +19,10 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(morgan('dev'));
+// app.use(morgan('dev'));
+app.use(morgan('dev', {
+  skip: (req, res) => res.statusCode < 400
+}));
 
 // 1. Mount All API Routes
 app.use('/api/auth', authRoutes);
