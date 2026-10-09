@@ -181,6 +181,118 @@ const getCenterUsers = async (centerId) => {
 // Update MANAGER or STAFF in own center
 // ------------------------------------------
 
+// const updateCenterUser = async (
+//   centerId,
+//   userId,
+//   data,
+//   currentUserId
+// ) => {
+//   if (!centerId) {
+//     const error = new Error(
+//       'Center Admin is not assigned to a center.'
+//     );
+//     error.statusCode = 403;
+//     throw error;
+//   }
+
+//   // Never allow editing your own account here
+//   if (userId === currentUserId) {
+//     const error = new Error(
+//       'You cannot edit your own account here.'
+//     );
+//     error.statusCode = 403;
+//     throw error;
+//   }
+
+//   const user = await prisma.user.findFirst({
+//     where: {
+//       id: userId,
+//       centerId,
+//       role: {
+//         in: CENTER_ADMIN_MANAGED_ROLES,
+//       },
+//     },
+
+//     select: {
+//       id: true,
+//       role: true,
+//       centerId: true,
+//       organizationId: true,
+//     },
+//   });
+
+//   if (!user) {
+//     const error = new Error(
+//       'User not found or you do not have permission to manage this user.'
+//     );
+//     error.statusCode = 404;
+//     throw error;
+//   }
+
+//   // If role is supplied, validate it.
+//   const role = data.role ?? user.role;
+
+//   assertManagedRole(role);
+
+//   // ------------------------------------------
+//   // Organization rules
+//   // ------------------------------------------
+
+//   let organizationId = user.organizationId;
+
+//   if (role === 'MANAGER') {
+//     // Manager can NEVER have an organization
+//     organizationId = null;
+//   } else if (data.organizationId !== undefined) {
+//     // STAFF organization must belong to this center
+//     organizationId = await validateOrganization(
+//       centerId,
+//       data.organizationId
+//     );
+//   }
+
+//   return prisma.user.update({
+//     where: {
+//       id: userId,
+//     },
+
+//     data: {
+//       ...(data.fullName !== undefined && {
+//         fullName: data.fullName.trim(),
+//       }),
+
+//       ...(data.username !== undefined && {
+//         username: data.username.trim().toLowerCase(),
+//       }),
+
+//       ...(data.email !== undefined && {
+//         email: data.email.trim().toLowerCase(),
+//       }),
+
+//       // Allow only MANAGER ↔ STAFF
+//       role,
+
+//       // MANAGER = null
+//       // STAFF = validated organization
+//       organizationId,
+
+//       // IMPORTANT:
+//       // No centerId field here.
+//       // Center Admin cannot move users to another center.
+//     },
+
+//     select: {
+//       id: true,
+//       fullName: true,
+//       username: true,
+//       email: true,
+//       role: true,
+//       centerId: true,
+//       organizationId: true,
+//       isActive: true,
+//     },
+//   });
+// };
 const updateCenterUser = async (
   centerId,
   userId,
@@ -212,7 +324,6 @@ const updateCenterUser = async (
         in: CENTER_ADMIN_MANAGED_ROLES,
       },
     },
-
     select: {
       id: true,
       role: true,
@@ -229,19 +340,15 @@ const updateCenterUser = async (
     throw error;
   }
 
-  // If role is supplied, validate it.
+  // Validate the role
   const role = data.role ?? user.role;
-
   assertManagedRole(role);
 
-  // ------------------------------------------
   // Organization rules
-  // ------------------------------------------
-
   let organizationId = user.organizationId;
 
   if (role === 'MANAGER') {
-    // Manager can NEVER have an organization
+    // Managers cannot have an organization
     organizationId = null;
   } else if (data.organizationId !== undefined) {
     // STAFF organization must belong to this center
@@ -251,35 +358,44 @@ const updateCenterUser = async (
     );
   }
 
+  // Build the update data
+  const updateData = {
+    ...(data.fullName !== undefined && {
+      fullName: data.fullName.trim(),
+    }),
+
+    ...(data.username !== undefined && {
+      username: data.username.trim().toLowerCase(),
+    }),
+
+    ...(data.email !== undefined && {
+      email: data.email.trim().toLowerCase(),
+    }),
+
+    role,
+    organizationId,
+
+    // Never allow a Center Admin to move users
+    // to another center.
+  };
+
+  // Update the password ONLY if a new password was provided
+  if (
+    typeof data.password === 'string' &&
+    data.password.length > 0
+  ) {
+    updateData.passwordHash = await bcrypt.hash(
+      data.password,
+      10
+    );
+  }
+
   return prisma.user.update({
     where: {
       id: userId,
     },
 
-    data: {
-      ...(data.fullName !== undefined && {
-        fullName: data.fullName.trim(),
-      }),
-
-      ...(data.username !== undefined && {
-        username: data.username.trim().toLowerCase(),
-      }),
-
-      ...(data.email !== undefined && {
-        email: data.email.trim().toLowerCase(),
-      }),
-
-      // Allow only MANAGER ↔ STAFF
-      role,
-
-      // MANAGER = null
-      // STAFF = validated organization
-      organizationId,
-
-      // IMPORTANT:
-      // No centerId field here.
-      // Center Admin cannot move users to another center.
-    },
+    data: updateData,
 
     select: {
       id: true,
@@ -293,6 +409,7 @@ const updateCenterUser = async (
     },
   });
 };
+
 
 // ------------------------------------------
 // Activate / deactivate MANAGER or STAFF

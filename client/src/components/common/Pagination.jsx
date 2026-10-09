@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 export default function Pagination({
@@ -33,18 +34,33 @@ export default function Pagination({
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="text-xs text-gray-500">
+    <div
+      className="
+        flex
+        flex-col
+        gap-3
+        border-t
+        border-gray-200
+        dark:border-slate-800
+        bg-gray-50
+        dark:bg-slate-800
+        p-4
+        sm:flex-row
+        sm:items-center
+        sm:justify-between
+      "
+    >
+      <div className="text-xs text-gray-500 dark:text-slate-400">
         Showing{' '}
-        <span className="font-medium text-gray-700">
+        <span className="font-medium text-gray-700 dark:text-slate-200">
           {startItem}
         </span>{' '}
         to{' '}
-        <span className="font-medium text-gray-700">
+        <span className="font-medium text-gray-700 dark:text-slate-200">
           {endItem}
         </span>{' '}
         of{' '}
-        <span className="font-medium text-gray-700">
+        <span className="font-medium text-gray-700 dark:text-slate-200">
           {totalItems}
         </span>{' '}
         {itemLabel}
@@ -55,18 +71,36 @@ export default function Pagination({
           type="button"
           onClick={handlePrevious}
           disabled={currentPage === 1}
-          className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="
+            rounded-md
+            border
+            border-gray-300
+            dark:border-slate-700
+            bg-white
+            dark:bg-slate-900
+            px-3
+            py-1.5
+            text-sm
+            font-medium
+            text-gray-700
+            dark:text-slate-200
+            transition
+            hover:bg-gray-100
+            dark:hover:bg-slate-700
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+          "
         >
           Previous
         </button>
 
-        <span className="px-2 text-sm text-gray-600">
+        <span className="px-2 text-sm text-gray-600 dark:text-slate-400">
           Page{' '}
-          <span className="font-medium text-gray-900">
+          <span className="font-medium text-gray-900 dark:text-white">
             {currentPage}
           </span>{' '}
           of{' '}
-          <span className="font-medium text-gray-900">
+          <span className="font-medium text-gray-900 dark:text-white">
             {totalPages}
           </span>
         </span>
@@ -75,7 +109,25 @@ export default function Pagination({
           type="button"
           onClick={handleNext}
           disabled={currentPage === totalPages}
-          className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="
+            rounded-md
+            border
+            border-gray-300
+            dark:border-slate-700
+            bg-white
+            dark:bg-slate-900
+            px-3
+            py-1.5
+            text-sm
+            font-medium
+            text-gray-700
+            dark:text-slate-200
+            transition
+            hover:bg-gray-100
+            dark:hover:bg-slate-700
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+          "
         >
           Next
         </button>

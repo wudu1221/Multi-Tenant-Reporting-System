@@ -97,7 +97,7 @@ class ManagerService {
     // Top Organizations & Services sorted by totalServices count
     const topOrganizations = Array.from(orgMap.values())
       .sort((a, b) => b.totalServices - a.totalServices)
-      .slice(0, 5);
+      .slice(0, 10);
 
     const topServices = Array.from(serviceMap.values())
       .sort((a, b) => b.totalServices - a.totalServices)

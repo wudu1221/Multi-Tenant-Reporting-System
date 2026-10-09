@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 export default function StaffReportEditForm({
@@ -19,9 +20,9 @@ export default function StaffReportEditForm({
         {editItems.map((item, index) => (
           <div
             key={item.id || index}
-            className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
+            className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 transition-colors duration-200 dark:border-slate-700 dark:bg-slate-800/70"
           >
-            <p className="text-xs font-semibold text-gray-700">
+            <p className="text-xs font-semibold text-gray-700 dark:text-slate-200">
               {item.serviceName}
             </p>
 
@@ -30,7 +31,7 @@ export default function StaffReportEditForm({
               <div>
                 <label
                   htmlFor={`service-count-${index}`}
-                  className="mb-1 block text-[11px] font-medium text-gray-500"
+                  className="mb-1 block text-[11px] font-medium text-gray-500 dark:text-slate-400"
                 >
                   Count
                 </label>
@@ -47,7 +48,7 @@ export default function StaffReportEditForm({
                       e.target.value
                     )
                   }
-                  className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-2 text-xs text-gray-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -55,7 +56,7 @@ export default function StaffReportEditForm({
               <div>
                 <label
                   htmlFor={`money-received-${index}`}
-                  className="mb-1 block text-[11px] font-medium text-gray-500"
+                  className="mb-1 block text-[11px] font-medium text-gray-500 dark:text-slate-400"
                 >
                   Revenue (ETB)
                 </label>
@@ -82,10 +83,11 @@ export default function StaffReportEditForm({
                   }
                   className={`w-full rounded-md border px-2.5 py-2 text-xs focus:outline-none ${
                     item.moneyReportingEnabled
-                      ? 'border-gray-300 bg-white text-gray-800 focus:ring-1 focus:ring-blue-500'
-                      : 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400'
+                      ? 'border-gray-300 bg-white text-gray-800 focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
+                      : 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500'
                   }`}
                 />
+                
               </div>
             </div>
           </div>
@@ -93,12 +95,12 @@ export default function StaffReportEditForm({
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 transition-colors duration-200 dark:border-slate-700 sm:flex-row sm:justify-end">
         <button
           type="button"
           onClick={onCancel}
           disabled={isUpdating}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Cancel
         </button>
@@ -106,7 +108,7 @@ export default function StaffReportEditForm({
         <button
           type="submit"
           disabled={isUpdating}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isUpdating
             ? 'Saving...'

@@ -1,1 +1,25 @@
+
 @import "tailwindcss";
+
+/*
+  Tailwind CSS 4:
+  Make dark: utilities respond to the .dark class
+  instead of only the operating system preference.
+*/
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+--chart-text: #64748b;
+--chart-grid: #e2e8f0;
+--chart-tooltip-bg: #ffffff;
+--chart-tooltip-text: #0f172a;
+--chart-cursor: #f1f5f9;
+}
+
+.dark {
+--chart-text: #cbd5e1;
+--chart-grid: #334155;
+--chart-tooltip-bg: #0f172a;
+--chart-tooltip-text: #f1f5f9;
+--chart-cursor: #1e293b;
+}

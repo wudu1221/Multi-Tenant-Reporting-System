@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 
 import { superAdminService } from '../../services/superAdminService';
@@ -88,7 +89,21 @@ export default function SuperAdminDashboard() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+    <div
+      className="
+        mx-auto
+        max-w-7xl
+        space-y-6
+        p-4
+        sm:p-6
+
+        text-slate-900
+        dark:text-slate-100
+
+        transition-colors
+        duration-200
+      "
+    >
       {/* Header */}
       <DashboardHeader
         title="Super Admin Dashboard"
@@ -98,7 +113,15 @@ export default function SuperAdminDashboard() {
       {/* Summary Cards */}
       <section
         aria-label="System summary"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5"
+        className="
+          grid
+          grid-cols-1
+          gap-3
+          sm:grid-cols-2
+          sm:gap-4
+          lg:grid-cols-3
+          xl:grid-cols-5
+        "
       >
         <StatCard
           title="Centers"

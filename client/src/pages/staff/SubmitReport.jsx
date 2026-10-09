@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Send } from 'lucide-react';
 
@@ -256,7 +257,7 @@ export default function SubmitReport() {
 
   if (!services.length) {
     return (
-      <div className="max-w-3xl mx-auto">
+      <div className="mx-auto max-w-3xl text-slate-900 transition-colors duration-200 dark:text-slate-100">
         <EmptyState message="No active services are available for reporting." />
       </div>
     );
@@ -267,7 +268,7 @@ export default function SubmitReport() {
   // --------------------------------------------------
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6 text-slate-900 transition-colors duration-200 dark:text-slate-100">
       {/* Header + Date */}
       <StaffReportHeader
         reportDate={reportDate}
@@ -300,9 +301,9 @@ export default function SubmitReport() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition shadow-sm flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Send className="w-4 h-4" />
+          <Send className="h-4 w-4" />
 
           <span>
             {submitting

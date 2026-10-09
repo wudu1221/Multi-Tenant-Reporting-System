@@ -217,7 +217,8 @@ const getMyReports = async (user, query = {}) => {
         organization: { select: { id: true, name: true } },
         items: {
           include: {
-            service: { select: { id: true, name: true, code: true } },
+            service: { select: { id: true, name: true, code: true,moneyReportingEnabled: true
+             } },
           },
         },
       },

@@ -51,17 +51,28 @@ export default function Modal({
       onMouseDown={handleBackdropClick}
     >
       <div
-        className={`w-full ${sizeClasses[size] || sizeClasses.md} max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-xl`}
+        className={`
+          w-full
+          ${sizeClasses[size] || sizeClasses.md}
+          max-h-[90vh]
+          overflow-y-auto
+          rounded-lg
+          bg-white
+          dark:bg-slate-900
+          shadow-xl
+          text-slate-900
+          dark:text-slate-100
+        `}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b px-5 py-4">
+        <div className="flex items-center justify-between border-b border-gray-200 dark:border-slate-800 px-5 py-4">
           <h2
             id="modal-title"
-            className="text-lg font-semibold text-gray-900"
+            className="text-lg font-semibold text-gray-900 dark:text-white"
           >
             {title}
           </h2>
@@ -69,7 +80,19 @@ export default function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="
+              rounded-md
+              p-1
+              text-gray-400
+              dark:text-slate-500
+              hover:bg-gray-100
+              dark:hover:bg-slate-800
+              hover:text-gray-600
+              dark:hover:text-slate-300
+              focus:outline-none
+              focus:ring-2
+              focus:ring-blue-500
+            "
             aria-label="Close modal"
           >
             <span className="text-xl leading-none">&times;</span>
@@ -84,4 +107,3 @@ export default function Modal({
     </div>
   );
 }
-
