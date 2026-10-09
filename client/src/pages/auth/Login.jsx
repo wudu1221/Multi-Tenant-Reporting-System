@@ -1,14 +1,16 @@
+
 // client/src/pages/auth/Login.jsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
   const [username, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -33,7 +35,7 @@ export default function Login() {
       const user = await login(cleanUserName, password);
 
       const redirectPath = roleRedirects[user?.role];
-      
+
       if (redirectPath) {
         navigate(redirectPath, { replace: true });
       } else {
@@ -42,7 +44,10 @@ export default function Login() {
         navigate('/staff/dashboard', { replace: true });
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password. Please try again.');
+      setError(
+        err.response?.data?.message ||
+        'Invalid email or password. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -51,6 +56,7 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-blue-700 flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md bg-slate-100 rounded-xl shadow-lg border border-slate-200 p-8">
+
         <div className="text-center mb-8">
           {/* Logo Branding */}
           <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-full p-2 mb-3 shadow-sm border border-slate-200">
@@ -60,8 +66,14 @@ export default function Login() {
               className="w-full h-full object-contain rounded-full"
             />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Addis Mesob Reporting System</h1>
-          <p className="text-slate-500 text-sm mt-1">Sign in to access your dashboard</p>
+
+          <h1 className="text-2xl font-bold text-slate-800">
+            Addis Mesob Reporting System
+          </h1>
+
+          <p className="text-slate-500 text-sm mt-1">
+            Sign in to access your dashboard
+          </p>
         </div>
 
         {error && (
@@ -72,8 +84,13 @@ export default function Login() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
+
+          {/* Username */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Username / Email</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Username
+            </label>
+
             <input
               type="text"
               required
@@ -84,18 +101,39 @@ export default function Login() {
             />
           </div>
 
+          {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Password
+            </label>
+
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                className="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <EyeOff className="w-5 h-5" />
+                ) : (
+                  <Eye className="w-5 h-5" />
+                )}
+              </button>
+            </div>
           </div>
 
+          {/* Sign In */}
           <button
             type="submit"
             disabled={isSubmitting}
@@ -103,8 +141,10 @@ export default function Login() {
           >
             {isSubmitting ? 'Signing in...' : 'Sign In'}
           </button>
+
         </form>
       </div>
     </div>
   );
 }
+

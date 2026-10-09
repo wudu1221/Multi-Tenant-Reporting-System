@@ -1,3 +1,4 @@
+
 import React from 'react';
 import QuickAction from './QuickAction';
 
@@ -7,14 +8,14 @@ export default function QuickActions({
   actions = [],
 }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm">
+    <section className="rounded-xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm">
       <div className="mb-4">
-        <h2 className="text-base font-bold text-gray-900">
+        <h2 className="text-base font-bold text-gray-900 dark:text-white">
           {title}
         </h2>
 
         {description && (
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
             {description}
           </p>
         )}
@@ -34,3 +35,4 @@ export default function QuickActions({
     </section>
   );
 }
+

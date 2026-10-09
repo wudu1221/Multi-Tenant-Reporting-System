@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { superAdminService } from '../../services/superAdminService';
@@ -195,18 +196,30 @@ export default function CentersPage() {
   ]);
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div
+      className="
+        space-y-6
+        p-4
+        sm:p-6
+
+        text-slate-900
+        dark:text-slate-100
+
+        transition-colors
+        duration-200
+      "
+    >
 
       {/* =========================
           Header
       ========================== */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
             Centers Management
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Manage operational centers across the
             system (Target: 11 Centers).
           </p>
@@ -224,7 +237,26 @@ export default function CentersPage() {
       {/* =========================
           Search / Summary
       ========================== */}
-      <div className="flex flex-col gap-4 rounded-lg border bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className="
+          flex
+          flex-col
+          gap-4
+          rounded-lg
+          border
+          border-gray-200
+          dark:border-slate-800
+          bg-white
+          dark:bg-slate-900
+          p-4
+          shadow-sm
+          transition-colors
+          duration-200
+          sm:flex-row
+          sm:items-center
+          sm:justify-between
+        "
+      >
         <div className="w-full sm:max-w-md">
           <SearchBox
             value={searchQuery}
@@ -235,9 +267,9 @@ export default function CentersPage() {
           />
         </div>
 
-        <div className="text-sm font-medium text-gray-500">
+        <div className="text-sm font-medium text-gray-500 dark:text-slate-400">
           Total Centers:{' '}
-          <span className="text-gray-900">
+          <span className="text-gray-900 dark:text-white">
             {centers.length}
           </span>
         </div>
@@ -246,7 +278,20 @@ export default function CentersPage() {
       {/* =========================
           Table
       ========================== */}
-      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+      <div
+        className="
+          overflow-hidden
+          rounded-lg
+          border
+          border-gray-200
+          dark:border-slate-800
+          bg-white
+          dark:bg-slate-900
+          shadow-sm
+          transition-colors
+          duration-200
+        "
+      >
         {loading ? (
           <LoadingState message="Loading centers..." />
         ) : (

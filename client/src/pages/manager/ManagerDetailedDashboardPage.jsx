@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { managerService } from '../../services/managerService';
@@ -22,6 +23,13 @@ export default function ManagerDetailedDashboardPage({
   });
 
   useEffect(() => {
+    if (
+      filters.period === 'custom' &&
+      (!filters.startDate || !filters.endDate)
+    ) {
+      return;
+    }
+
     fetchDetailedData();
   }, [filters, initialTab, selectedOrgId]);
 
@@ -30,13 +38,16 @@ export default function ManagerDetailedDashboardPage({
       setLoading(true);
 
       if (initialTab === 'services') {
-        // Fetch organization performance data and extract nested individual services
-        const response = await managerService.getOrganizationPerformance(filters);
-        const payload = response?.data ? response.data : response;
-        const orgList = Array.isArray(payload) ? payload : payload?.organizations || [];
+        const response =
+          await managerService.getOrganizationPerformance(filters);
 
-        // Flatten all nested services into a single flat array of individual services
+        const payload = response?.data ? response.data : response;
+        const orgList = Array.isArray(payload)
+          ? payload
+          : payload?.organizations || [];
+
         const flatServices = [];
+
         orgList.forEach((org) => {
           if (Array.isArray(org.services)) {
             org.services.forEach((svc) => {
@@ -52,33 +63,41 @@ export default function ManagerDetailedDashboardPage({
           }
         });
 
-        // Sort individual services descending by totalServicesServed
-        flatServices.sort((a, b) => b.totalServicesServed - a.totalServicesServed);
-        setServiceData(flatServices);
+        flatServices.sort(
+          (a, b) => b.totalServicesServed - a.totalServicesServed
+        );
 
+        setServiceData(flatServices);
       } else if (initialTab === 'staff') {
-        const response = await managerService.getStaffPerformance(filters);
+        const response =
+          await managerService.getStaffPerformance(filters);
+
         const payload = response?.data ? response.data : response;
         const rawStaff = Array.isArray(payload)
           ? payload
           : payload?.staff || [];
 
-        // Sort staff members descending by volume served
         const sortedStaff = [...rawStaff].sort(
-          (a, b) => (b.totalServicesServed || 0) - (a.totalServicesServed || 0)
+          (a, b) =>
+            (b.totalServicesServed || 0) -
+            (a.totalServicesServed || 0)
         );
-        setStaffData(sortedStaff);
 
+        setStaffData(sortedStaff);
       } else {
-        // Default: Organization Breakdown
-        const response = await managerService.getOrganizationPerformance(filters);
+        const response =
+          await managerService.getOrganizationPerformance(filters);
+
         const payload = response?.data ? response.data : response;
         const allOrgs = Array.isArray(payload)
           ? payload
           : payload?.organizations || [];
 
         if (selectedOrgId) {
-          const matched = allOrgs.filter((org) => org.id === selectedOrgId);
+          const matched = allOrgs.filter(
+            (org) => org.id === selectedOrgId
+          );
+
           setOrgData(matched.length > 0 ? matched : allOrgs);
         } else {
           setOrgData(allOrgs);
@@ -100,7 +119,7 @@ export default function ManagerDetailedDashboardPage({
         return {
           title: 'Service Breakdown',
           description:
-            'Individual services ranked descending by total volume served across all organizations.',
+            'Individual services ranked by total volume served across all organizations.',
         };
 
       case 'staff':
@@ -115,26 +134,57 @@ export default function ManagerDetailedDashboardPage({
         return {
           title: 'Organization Breakdown',
           description:
-            'Drill down into organization service items, volume rendered, and financial collections.',
+            'Explore organization service items, service volumes, and financial collections.',
         };
     }
   };
 
   const { title, description } = getHeaderInfo();
 
+  const cardClass =
+    'overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900';
+
+  const headingClass =
+    'font-semibold text-slate-900 dark:text-white';
+
+  const tableHeaderClass =
+    'border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300';
+
+  const tableCellClass =
+    'px-4 py-3 text-slate-700 dark:text-slate-300 sm:px-6 sm:py-4';
+
+  const tableRowClass =
+    'transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70';
+
+  const emptyCellClass =
+    'px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400 sm:px-6';
+
+  const formatMoney = (value) =>
+    Number(value || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-4 p-3 text-slate-900 transition-colors duration-200 dark:text-slate-100 sm:space-y-6 sm:p-4 lg:p-6">
+
       {/* Dynamic Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-          <p className="text-sm text-gray-500">{description}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            {title}
+          </h1>
+
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {description}
+          </p>
         </div>
 
         {initialTab === 'organizations' && selectedOrgId && (
           <button
+            type="button"
             onClick={() => navigate('/manager/organizations')}
-            className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-3 py-1.5 rounded transition-colors"
+            className="self-start rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:self-auto"
           >
             Show All Organizations
           </button>
@@ -142,173 +192,209 @@ export default function ManagerDetailedDashboardPage({
       </div>
 
       {/* Shared Filters */}
-      <ReportFilters filters={filters} onFilterChange={setFilters} />
+      <ReportFilters
+        filters={filters}
+        onFilterChange={setFilters}
+      />
 
       {/* Content Area */}
       {loading ? (
-        <div className="p-8 text-center text-gray-500">Loading metrics...</div>
+        <div className={`${cardClass} p-8 text-center text-sm text-slate-500 dark:text-slate-400 sm:p-12`}>
+          <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600 dark:border-slate-700 dark:border-t-blue-400" />
+          Loading metrics...
+        </div>
       ) : initialTab === 'services' ? (
-        /* INDIVIDUAL SERVICE BREAKDOWN TABLE - Ranked by Services Served */
-        <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
-            <thead className="bg-gray-50 border-b text-xs text-gray-700 uppercase">
-              <tr>
-                <th className="px-6 py-3">Rank</th>
-                <th className="px-6 py-3">Service Name</th>
-                <th className="px-6 py-3">Organization</th>
-                <th className="px-6 py-3">Services Served</th>
-                <th className="px-6 py-3">Total Money (ETB)</th>
-              </tr>
-            </thead>
 
-            <tbody className="divide-y">
-              {serviceData.length === 0 ? (
+        /* INDIVIDUAL SERVICE BREAKDOWN */
+        <div className={cardClass}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className={tableHeaderClass}>
                 <tr>
-                  <td colSpan={5} className="px-6 py-4 text-center text-gray-400">
-                    No service records found for this period.
-                  </td>
+                  <th className="px-4 py-3 sm:px-6">Rank</th>
+                  <th className="px-4 py-3 sm:px-6">Service Name</th>
+                  <th className="px-4 py-3 sm:px-6">Organization</th>
+                  <th className="px-4 py-3 sm:px-6">Services Served</th>
+                  <th className="px-4 py-3 sm:px-6">Total Money (ETB)</th>
                 </tr>
-              ) : (
-                serviceData.map((svc, index) => (
-                  <tr key={svc.id || index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 font-bold text-gray-400">
-                      #{index + 1}
-                    </td>
-                    <td className="px-6 py-4 font-medium text-gray-900">
-                      {svc.name}
-                    </td>
-                    <td className="px-6 py-4 text-gray-500">
-                      {svc.organizationName || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 font-bold text-blue-600">
-                      {svc.totalServicesServed?.toLocaleString() || 0}
-                    </td>
-                    <td className="px-6 py-4">
-                      {svc.totalMoneyReceived
-                        ? Number(svc.totalMoneyReceived).toLocaleString(
-                            undefined,
-                            { minimumFractionDigits: 2 }
-                          )
-                        : '0.00'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : initialTab === 'staff' ? (
-        /* STAFF PERFORMANCE TABLE */
-        <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
-            <thead className="bg-gray-50 border-b text-xs text-gray-700 uppercase">
-              <tr>
-                <th className="px-6 py-3">Rank</th>
-                <th className="px-6 py-3">Staff Name</th>
-                <th className="px-6 py-3">Assigned Organization</th>
-                <th className="px-6 py-3">Reports Submitted</th>
-                <th className="px-6 py-3">Services Rendered</th>
-                <th className="px-6 py-3">Money Received (ETB)</th>
-              </tr>
-            </thead>
+              </thead>
 
-            <tbody className="divide-y">
-              {staffData.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-4 text-center text-gray-400">
-                    No staff records found for this period.
-                  </td>
-                </tr>
-              ) : (
-                staffData.map((staff, index) => (
-                  <tr key={staff.id || index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 font-bold text-gray-400">
-                      #{index + 1}
-                    </td>
-                    <td className="px-6 py-4 font-medium text-gray-900">
-                      {staff.fullName || 'Unknown'}
-                    </td>
-                    <td className="px-6 py-4 text-gray-500">
-                      {staff.organization || 'Unassigned'}
-                    </td>
-                    <td className="px-6 py-4">
-                      {staff.totalReportsSubmitted || 0}
-                    </td>
-                    <td className="px-6 py-4 font-bold text-blue-600">
-                      {staff.totalServicesServed?.toLocaleString() || 0}
-                    </td>
-                    <td className="px-6 py-4">
-                      {staff.totalMoneyReceived
-                        ? Number(staff.totalMoneyReceived).toLocaleString(
-                            undefined,
-                            { minimumFractionDigits: 2 }
-                          )
-                        : '0.00'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        /* ORGANIZATION DRILL-DOWN VIEW */
-        <div className="space-y-4">
-          {orgData.map((org) => (
-            <div
-              key={org.id}
-              className="bg-white border rounded-lg shadow-sm overflow-hidden"
-            >
-              <div className="bg-gray-50 px-4 py-3 border-b flex justify-between items-center">
-                <h3 className="font-bold text-gray-900">{org.name}</h3>
-
-                <span className="text-xs bg-blue-100 text-blue-800 font-medium px-2.5 py-0.5 rounded-full">
-                  Total Served:{' '}
-                  {org.totalServicesServed
-                    ? org.totalServicesServed.toLocaleString()
-                    : org.services
-                        ?.reduce(
-                          (acc, s) => acc + (s.totalServicesServed || 0),
-                          0
-                        )
-                        ?.toLocaleString()}
-                </span>
-              </div>
-
-              <table className="w-full text-left text-sm text-gray-600">
-                <thead className="bg-gray-100 text-xs text-gray-700 uppercase">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {serviceData.length === 0 ? (
                   <tr>
-                    <th className="px-4 py-2">Service Name</th>
-                    <th className="px-4 py-2">Number of Services</th>
-                    <th className="px-4 py-2">Money Received (ETB)</th>
+                    <td colSpan={5} className={emptyCellClass}>
+                      No service records found for this period.
+                    </td>
                   </tr>
-                </thead>
+                ) : (
+                  serviceData.map((svc, index) => (
+                    <tr
+                      key={svc.id || index}
+                      className={tableRowClass}
+                    >
+                      <td className={`${tableCellClass} font-bold text-slate-400 dark:text-slate-500`}>
+                        #{index + 1}
+                      </td>
 
-                <tbody className="divide-y">
-                  {org.services?.map((svc) => (
-                    <tr key={svc.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-2.5 font-medium text-gray-900">
+                      <td className={`${tableCellClass} font-medium text-slate-900 dark:text-white`}>
                         {svc.name}
                       </td>
 
-                      <td className="px-4 py-2.5">
-                        {svc.totalServicesServed?.toLocaleString() || 0}
+                      <td className={`${tableCellClass} text-slate-500 dark:text-slate-400`}>
+                        {svc.organizationName || 'N/A'}
                       </td>
 
-                      <td className="px-4 py-2.5">
-                        {svc.totalMoneyReceived
-                          ? Number(svc.totalMoneyReceived).toLocaleString(
-                              undefined,
-                              { minimumFractionDigits: 2 }
-                            )
-                          : '0.00'}
+                      <td className={`${tableCellClass} font-bold text-blue-600 dark:text-blue-400`}>
+                        {Number(svc.totalServicesServed || 0).toLocaleString()}
+                      </td>
+
+                      <td className={tableCellClass}>
+                        {formatMoney(svc.totalMoneyReceived)}
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      ) : initialTab === 'staff' ? (
+
+        /* STAFF PERFORMANCE */
+        <div className={cardClass}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px] text-left text-sm">
+              <thead className={tableHeaderClass}>
+                <tr>
+                  <th className="px-4 py-3 sm:px-6">Rank</th>
+                  <th className="px-4 py-3 sm:px-6">Staff Name</th>
+                  <th className="px-4 py-3 sm:px-6">Assigned Organization</th>
+                  <th className="px-4 py-3 sm:px-6">Reports Submitted</th>
+                  <th className="px-4 py-3 sm:px-6">Services Rendered</th>
+                  <th className="px-4 py-3 sm:px-6">Money Received (ETB)</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {staffData.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className={emptyCellClass}>
+                      No staff records found for this period.
+                    </td>
+                  </tr>
+                ) : (
+                  staffData.map((staff, index) => (
+                    <tr
+                      key={staff.id || index}
+                      className={tableRowClass}
+                    >
+                      <td className={`${tableCellClass} font-bold text-slate-400 dark:text-slate-500`}>
+                        #{index + 1}
+                      </td>
+
+                      <td className={`${tableCellClass} font-medium text-slate-900 dark:text-white`}>
+                        {staff.fullName || 'Unknown'}
+                      </td>
+
+                      <td className={`${tableCellClass} text-slate-500 dark:text-slate-400`}>
+                        {staff.organization || 'Unassigned'}
+                      </td>
+
+                      <td className={tableCellClass}>
+                        {Number(staff.totalReportsSubmitted || 0).toLocaleString()}
+                      </td>
+
+                      <td className={`${tableCellClass} font-bold text-blue-600 dark:text-blue-400`}>
+                        {Number(staff.totalServicesServed || 0).toLocaleString()}
+                      </td>
+
+                      <td className={tableCellClass}>
+                        {formatMoney(staff.totalMoneyReceived)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      ) : (
+
+        /* ORGANIZATION DRILL-DOWN */
+        <div className="space-y-4">
+          {orgData.length === 0 ? (
+            <div className={`${cardClass} p-8 text-center text-sm text-slate-500 dark:text-slate-400`}>
+              No organization records found for this period.
             </div>
-          ))}
+          ) : (
+            orgData.map((org) => {
+              const totalServed =
+                org.totalServicesServed ??
+                org.services?.reduce(
+                  (acc, service) =>
+                    acc + (service.totalServicesServed || 0),
+                  0
+                ) ??
+                0;
+
+              return (
+                <div key={org.id} className={cardClass}>
+                  <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/70 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                    <h3 className={`break-words ${headingClass}`}>
+                      {org.name}
+                    </h3>
+
+                    <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+                      Total Served: {Number(totalServed).toLocaleString()}
+                    </span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[500px] text-left text-sm">
+                      <thead className="bg-slate-100 text-xs uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <tr>
+                          <th className="px-4 py-3">Service Name</th>
+                          <th className="px-4 py-3">Number of Services</th>
+                          <th className="px-4 py-3">Money Received (ETB)</th>
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                        {org.services?.length > 0 ? (
+                          org.services.map((svc) => (
+                            <tr
+                              key={svc.id}
+                              className={tableRowClass}
+                            >
+                              <td className={`${tableCellClass} font-medium text-slate-900 dark:text-white`}>
+                                {svc.name}
+                              </td>
+
+                              <td className={tableCellClass}>
+                                {Number(svc.totalServicesServed || 0).toLocaleString()}
+                              </td>
+
+                              <td className={tableCellClass}>
+                                {formatMoney(svc.totalMoneyReceived)}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={3} className={emptyCellClass}>
+                              No service records found for this organization.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>
