@@ -16,13 +16,35 @@ const pad = (num) => String(num).padStart(2, '0');
  *   day: 29
  * }
  */
+// const getTodayEthiopian = () => {
+//   const now = new Date();
+
+//   const [year, month, day] = toEthiopian(
+//     now.getUTCFullYear(),
+//     now.getUTCMonth() + 1,
+//     now.getUTCDate()
+//   );
+
+//   return { year, month, day };
+// };
 const getTodayEthiopian = () => {
-  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Addis_Ababa',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date());
+
+  const values = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== 'literal')
+      .map((part) => [part.type, Number(part.value)])
+  );
 
   const [year, month, day] = toEthiopian(
-    now.getUTCFullYear(),
-    now.getUTCMonth() + 1,
-    now.getUTCDate()
+    values.year,
+    values.month,
+    values.day
   );
 
   return { year, month, day };
@@ -78,8 +100,11 @@ const ethiopianToUTC = (year, month, day, endOfDay = false) => {
  * This is used internally for adding/subtracting Ethiopian
  * calendar days correctly.
  */
-const ethDateToUTC = (year, month, day) => {
-  return ethiopianToUTC(year, month, day);
+// const ethDateToUTC = (year, month, day) => {
+//   return ethiopianToUTC(year, month, day);
+// };
+const ethDateToUTC = (year, month, day, endOfDay = false) => {
+  return ethiopianToUTC(year, month, day, endOfDay);
 };
 
 /**

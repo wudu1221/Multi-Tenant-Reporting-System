@@ -14,6 +14,14 @@ export const managerService = {
     const response = await api.get('/manager/organization-performance', { params });
     return response.data;
   },
+  getDailyReportingCompliance: async (params) => {
+  const response = await api.get(
+    '/manager/reporting-compliance',
+    { params }
+  );
+
+  return response.data;
+},
   getStaffPerformance: async (params) => {
     const response = await api.get('/manager/staff-performance', { params });
     return response.data;

@@ -1,4 +1,7 @@
+
 import React, { useState, useEffect } from 'react';
+
+import { Building2, Search } from 'lucide-react';
 
 import { centerAdminService } from '../../services/centerAdminService';
 import { superAdminService } from '../../services/superAdminService';
@@ -16,26 +19,16 @@ export default function OrganizationsPage() {
   const [globalOrgs, setGlobalOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ==========================================
   // SEARCH & PAGINATION
-  // ==========================================
-
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const itemsPerPage = 8;
-
-  // ==========================================
   // MODAL
-  // ==========================================
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOrgId, setEditingOrgId] = useState(null);
 
-  // ==========================================
   // FORM
-  // ==========================================
-
   const [formData, setFormData] = useState({
     name: '',
     code: '',
@@ -44,10 +37,20 @@ export default function OrganizationsPage() {
 
   const [error, setError] = useState('');
 
-  // ==========================================
-  // INITIAL DATA
-  // ==========================================
+  // THEME-AWARE STYLES
+  const cardClass =
+    'rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-900';
 
+  const headingClass =
+    'text-xl font-bold text-gray-900 dark:text-white sm:text-2xl';
+
+  const descriptionClass =
+    'mt-1 text-sm text-gray-500 dark:text-slate-400';
+
+  const selectClass =
+    'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white';
+
+  // INITIAL DATA
   useEffect(() => {
     fetchInitialData();
   }, []);
@@ -56,10 +59,7 @@ export default function OrganizationsPage() {
     try {
       setLoading(true);
 
-      const [
-        localOrgsData,
-        globalOrgsData,
-      ] = await Promise.all([
+      const [localOrgsData, globalOrgsData] = await Promise.all([
         centerAdminService.getOrganizations(),
         superAdminService.getGlobalOrgs(),
       ]);
@@ -67,19 +67,13 @@ export default function OrganizationsPage() {
       setOrgs(localOrgsData);
       setGlobalOrgs(globalOrgsData);
     } catch (err) {
-      console.error(
-        'Failed to load organization data:',
-        err
-      );
+      console.error('Failed to load organization data:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  // ==========================================
   // CREATE MODAL
-  // ==========================================
-
   const handleOpenCreateModal = () => {
     setEditingOrgId(null);
 
@@ -93,31 +87,23 @@ export default function OrganizationsPage() {
     setIsModalOpen(true);
   };
 
-  // ==========================================
   // EDIT MODAL
-  // ==========================================
-
   const handleOpenEditModal = (org) => {
     setEditingOrgId(org.id);
 
     setFormData({
       name: org.name,
       code: org.code,
-      globalOrganizationId:
-        org.globalOrganizationId || '',
+      globalOrganizationId: org.globalOrganizationId || '',
     });
 
     setError('');
     setIsModalOpen(true);
   };
 
-  // ==========================================
   // CLOSE MODAL
-  // ==========================================
-
   const handleCloseModal = () => {
     setIsModalOpen(false);
-
     setEditingOrgId(null);
 
     setFormData({
@@ -129,10 +115,7 @@ export default function OrganizationsPage() {
     setError('');
   };
 
-  // ==========================================
   // GLOBAL ORGANIZATION SELECT
-  // ==========================================
-
   const handleGlobalSelect = (e) => {
     const selectedId = e.target.value;
 
@@ -158,14 +141,8 @@ export default function OrganizationsPage() {
     }
   };
 
-  // ==========================================
   // TOGGLE ORGANIZATION STATUS
-  // ==========================================
-
-  const handleToggleStatus = async (
-    orgId,
-    currentStatus
-  ) => {
+  const handleToggleStatus = async (orgId, currentStatus) => {
     try {
       await centerAdminService.toggleOrganizationStatus(
         orgId,
@@ -190,10 +167,7 @@ export default function OrganizationsPage() {
     }
   };
 
-  // ==========================================
   // TOGGLE FINANCIAL REPORTING
-  // ==========================================
-
   const handleToggleFinancials = async (
     orgId,
     currentStatus
@@ -209,8 +183,7 @@ export default function OrganizationsPage() {
           o.id === orgId
             ? {
                 ...o,
-                moneyReportingEnabled:
-                  !currentStatus,
+                moneyReportingEnabled: !currentStatus,
               }
             : o
         )
@@ -223,10 +196,7 @@ export default function OrganizationsPage() {
     }
   };
 
-  // ==========================================
   // DELETE ORGANIZATION
-  // ==========================================
-
   const handleDeleteOrg = async (orgId) => {
     if (
       !window.confirm(
@@ -237,22 +207,9 @@ export default function OrganizationsPage() {
     }
 
     try {
-      await centerAdminService.deleteOrganization(
-        orgId
-      );
+      await centerAdminService.deleteOrganization(orgId);
 
-      setOrgs((prev) =>
-        prev.filter((o) => o.id !== orgId)
-      );
-
-      // If this was the last item on the current page,
-      // move back one page.
-      if (
-        currentPage > 1 &&
-        paginatedOrgs.length === 1
-      ) {
-        setCurrentPage((prev) => prev - 1);
-      }
+      setOrgs((prev) => prev.filter((o) => o.id !== orgId));
     } catch (err) {
       alert(
         err.response?.data?.message ||
@@ -261,10 +218,7 @@ export default function OrganizationsPage() {
     }
   };
 
-  // ==========================================
   // CREATE / UPDATE ORGANIZATION
-  // ==========================================
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -272,8 +226,7 @@ export default function OrganizationsPage() {
 
     const payload = {
       ...formData,
-      globalOrganizationId:
-        formData.globalOrganizationId || null,
+      globalOrganizationId: formData.globalOrganizationId || null,
     };
 
     try {
@@ -283,14 +236,15 @@ export default function OrganizationsPage() {
           payload
         );
       } else {
-        await centerAdminService.createOrganization(
-          payload
-        );
+        await centerAdminService.createOrganization(payload);
       }
 
       handleCloseModal();
 
       await fetchInitialData();
+
+      // Show the first page after creating or updating.
+      setCurrentPage(1);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -301,82 +255,62 @@ export default function OrganizationsPage() {
     }
   };
 
-  // ==========================================
   // SEARCH
-  // ==========================================
-
   const filteredOrgs = orgs.filter((org) => {
-    const query = searchQuery
-      .toLowerCase()
-      .trim();
+    const query = searchQuery.toLowerCase().trim();
 
     if (!query) {
       return true;
     }
 
-    const nameMatch = org.name
+    const nameMatch = org.name?.toLowerCase().includes(query);
+    const codeMatch = org.code?.toLowerCase().includes(query);
+
+    const globalMatch = org.globalOrganization?.name
       ?.toLowerCase()
       .includes(query);
 
-    const codeMatch = org.code
-      ?.toLowerCase()
-      .includes(query);
-
-    const globalMatch =
-      org.globalOrganization?.name
-        ?.toLowerCase()
-        .includes(query);
-
-    return (
-      nameMatch ||
-      codeMatch ||
-      globalMatch
-    );
+    return nameMatch || codeMatch || globalMatch;
   });
 
-  // ==========================================
   // PAGINATION
-  // ==========================================
+  const totalPages = Math.ceil(
+    filteredOrgs.length / itemsPerPage
+  ) || 1;
 
-  const totalPages =
-    Math.ceil(
-      filteredOrgs.length / itemsPerPage
-    ) || 1;
+  // Keep the current page valid when filtering or deleting.
+  const safeCurrentPage = Math.min(currentPage, totalPages);
 
-  const startIndex =
-    (currentPage - 1) * itemsPerPage;
+  const startIndex = (safeCurrentPage - 1) * itemsPerPage;
 
   const paginatedOrgs = filteredOrgs.slice(
     startIndex,
     startIndex + itemsPerPage
   );
 
+  // SEARCH HANDLER
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
-
-    // Return to first page after searching
     setCurrentPage(1);
   };
 
-  // ==========================================
-  // UI
-  // ==========================================
+  // ROWS-PER-PAGE HANDLER
+  const handleItemsPerPageChange = (e) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1);
+  };
 
+  // UI
   return (
     <div className="space-y-6 p-4 sm:p-6">
-
-      {/* ======================================
-          PAGE HEADER
-      ====================================== */}
-
+      {/* PAGE HEADER */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
         <div>
-          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+          <h1 className={headingClass}>
             Local Organizations
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className={descriptionClass}>
             Organizations operating in this center.
           </p>
         </div>
@@ -384,73 +318,140 @@ export default function OrganizationsPage() {
         <button
           type="button"
           onClick={handleOpenCreateModal}
-          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:w-auto"
+          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 sm:w-auto"
         >
           + Add Local Organization
         </button>
-
       </div>
 
-      {/* ======================================
-          SEARCH
-      ====================================== */}
+{/* ORGANIZATION SUMMARY CARDS */}
+<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  {/* TOTAL ORGANIZATIONS */}
+  <div className={`${cardClass} flex items-center gap-4 p-5`}>
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+      <Building2 className="h-6 w-6" />
+    </div>
 
-      <div className="rounded-lg border bg-white p-4 shadow-sm">
+    <div className="min-w-0">
+      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+        Total Organizations
+      </p>
+
+      <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+        {loading ? '—' : orgs.length}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        All local organizations in this center
+      </p>
+    </div>
+  </div>
+
+  {/* MATCHING ORGANIZATIONS */}
+  <div className={`${cardClass} flex items-center gap-4 p-5`}>
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+      <Search className="h-6 w-6" />
+    </div>
+
+    <div className="min-w-0">
+      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+        Matching Organizations
+      </p>
+
+      <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+        {loading ? '—' : filteredOrgs.length}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        {searchQuery.trim()
+          ? 'Organizations matching your search'
+          : 'Currently matching all organizations'}
+      </p>
+    </div>
+  </div>
+</div>
+
+      {/* SEARCH */}
+      <div className={cardClass}>
         <div className="w-full sm:max-w-md">
-
           <SearchBox
             value={searchQuery}
             onChange={handleSearchChange}
             placeholder="Search by name, code, or global organization..."
           />
-
         </div>
       </div>
 
-      {/* ======================================
-          ORGANIZATION TABLE
-      ====================================== */}
+      {/* ORGANIZATION TABLE */}
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        {/* TABLE HEADER / COUNT / ROWS PER PAGE */}
+        <div className="flex flex-col gap-4 border-b border-gray-200 px-4 py-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+              Organization List
+            </h2>
 
-      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+            <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+              {loading
+                ? 'Loading organization records...'
+                : filteredOrgs.length === 0
+                  ? 'Showing 0 of 0 matching organizations'
+                  : `Showing ${startIndex + 1}–${Math.min(
+                      startIndex + paginatedOrgs.length,
+                      filteredOrgs.length
+                    )} of ${filteredOrgs.length} matching organizations`}
+            </p>
+          </div>
+
+          {!loading && (
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="organization-rows-per-page"
+                className="whitespace-nowrap text-sm text-gray-600 dark:text-slate-300"
+              >
+                Rows per page:
+              </label>
+
+              <select
+                id="organization-rows-per-page"
+                value={itemsPerPage}
+                onChange={handleItemsPerPageChange}
+                className={selectClass}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+          )}
+        </div>
 
         {loading ? (
-          <LoadingState
-            message="Loading organizations..."
-          />
+          <LoadingState message="Loading organizations..." />
         ) : (
           <LocalOrganizationTable
             organizations={paginatedOrgs}
             onToggleStatus={handleToggleStatus}
-            onToggleFinancials={
-              handleToggleFinancials
-            }
+            onToggleFinancials={handleToggleFinancials}
             onEdit={handleOpenEditModal}
             onDelete={handleDeleteOrg}
           />
         )}
 
-        {/* ====================================
-            PAGINATION
-        ==================================== */}
-
-        {!loading &&
-          filteredOrgs.length > 0 && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={filteredOrgs.length}
-              itemsPerPage={itemsPerPage}
-              itemLabel="organizations"
-              onPageChange={setCurrentPage}
-            />
-          )}
-
+        {/* PAGINATION */}
+        {!loading && filteredOrgs.length > 0 && (
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            totalItems={filteredOrgs.length}
+            itemsPerPage={itemsPerPage}
+            itemLabel="organizations"
+            onPageChange={setCurrentPage}
+          />
+        )}
       </div>
 
-      {/* ======================================
-          CREATE / EDIT MODAL
-      ====================================== */}
-
+      {/* CREATE / EDIT MODAL */}
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
@@ -461,7 +462,6 @@ export default function OrganizationsPage() {
         }
         size="md"
       >
-
         <LocalOrganizationForm
           formData={formData}
           setFormData={setFormData}
@@ -472,9 +472,7 @@ export default function OrganizationsPage() {
           onSubmit={handleSubmit}
           onCancel={handleCloseModal}
         />
-
       </Modal>
-
     </div>
   );
 }

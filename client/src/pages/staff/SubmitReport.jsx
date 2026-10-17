@@ -118,128 +118,121 @@ export default function SubmitReport() {
   // Submit report
   // --------------------------------------------------
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    setSubmitting(true);
+  setSubmitting(true);
+  setFeedback({ type: '', message: '' });
 
-    setFeedback({
-      type: '',
-      message: '',
-    });
-
-    // ----------------------------------------------
+  try {
     // Validate report date
-    // ----------------------------------------------
-
-    if (
-      reportDate < minDate ||
-      reportDate > maxDate
-    ) {
+    if (reportDate < minDate || reportDate > maxDate) {
       setFeedback({
         type: 'error',
-        message:
-          'Reports can only be submitted for yesterday or today.',
+        message: 'Reports can only be submitted for yesterday or today.',
       });
-
-      setSubmitting(false);
       return;
     }
 
-    // ----------------------------------------------
-    // Validate all service fields
-    // ----------------------------------------------
+    const items = [];
 
+    // Validate only services with a count entered
     for (const service of services) {
-      const values =
-        formValues[service.id] || {};
+      const values = formValues[service.id] || {};
+      const rawCount = values.serviceCount ?? '';
+      const rawMoney = values.moneyReceived ?? '';
+
+      const countEmpty = String(rawCount).trim() === '';
+      const moneyEmpty = String(rawMoney).trim() === '';
+
+      // No count and no revenue: service was not performed
+      if (countEmpty && moneyEmpty) {
+        continue;
+      }
+
+      // Revenue cannot be entered without a service count
+      if (countEmpty && !moneyEmpty) {
+        throw new Error(
+          `Enter the service count for "${service.name}" or clear its revenue field.`
+        );
+      }
+
+      const count = Number(rawCount);
+
+      if (!Number.isInteger(count) || count < 0) {
+        throw new Error(
+          `Service count for "${service.name}" must be a whole number of zero or greater.`
+        );
+      }
+
+      // Count zero means the service was not performed
+      if (count === 0) {
+        if (!moneyEmpty) {
+          throw new Error(
+            `Clear the revenue field for "${service.name}" because its service count is zero.`
+          );
+        }
+
+        continue;
+      }
 
       const isMoneyEnabled =
         service.moneyReportingEnabled ??
         service.hasFinancials ??
         true;
 
-      const countEmpty =
-        values.serviceCount === '' ||
-        values.serviceCount === undefined;
+      let moneyReceived = null;
 
-      const moneyEmpty =
-        values.moneyReceived === '' ||
-        values.moneyReceived === undefined;
+      // Revenue is optional, even when enabled
+      if (isMoneyEnabled && !moneyEmpty) {
+        const money = Number(rawMoney);
 
-      if (
-        countEmpty ||
-        (isMoneyEnabled && moneyEmpty)
-      ) {
-        setFeedback({
-          type: 'error',
-          message: `Please complete all fields for "${service.name}" before submitting.`,
-        });
+        if (!Number.isFinite(money) || money < 0) {
+          throw new Error(
+            `Revenue for "${service.name}" must be zero or greater.`
+          );
+        }
 
-        setSubmitting(false);
-        return;
+        moneyReceived = money;
       }
+
+      items.push({
+        serviceId: service.id,
+        serviceCount: count,
+        moneyReceived,
+      });
     }
 
-    // ----------------------------------------------
-    // Create report items
-    // ----------------------------------------------
+    // Require at least one service performed
+    if (items.length === 0) {
+      throw new Error(
+        'Enter a positive service count for at least one service before submitting.'
+      );
+    }
 
-    const items = services.map((service) => {
-      const values =
-        formValues[service.id] || {};
-
-      return {
-        serviceId: service.id,
-
-        serviceCount:
-          parseInt(values.serviceCount, 10) || 0,
-
-        moneyReceived:
-          parseFloat(values.moneyReceived) || 0,
-      };
+    await api.post('/reports/create', {
+      reportDate,
+      items,
     });
 
-    // ----------------------------------------------
-    // Submit to API
-    // ----------------------------------------------
+    setFeedback({
+      type: 'success',
+      message: 'Daily report submitted successfully!',
+    });
 
-    try {
-      const formattedDate = new Date(
-        reportDate
-      )
-        .toISOString()
-        .split('T')[0];
-
-      await api.post('/reports/create', {
-        reportDate: formattedDate,
-        items,
-      });
-
-      setFeedback({
-        type: 'success',
-        message:
-          'Daily report submitted successfully!',
-      });
-
-      // Refresh active services / reset form
-      await fetchActiveServices();
-    } catch (err) {
-      console.error(
-        'Submission error:',
-        err.response?.data || err.message
-      );
-
-      setFeedback({
-        type: 'error',
-        message:
-          err.response?.data?.message ||
-          'Error submitting report. Please check the values and try again.',
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    await fetchActiveServices();
+  } catch (err) {
+    setFeedback({
+      type: 'error',
+      message:
+        err.response?.data?.message ||
+        err.message ||
+        'Error submitting report. Please check the values and try again.',
+    });
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   // --------------------------------------------------
   // Loading

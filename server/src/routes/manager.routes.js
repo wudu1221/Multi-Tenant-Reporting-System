@@ -13,7 +13,10 @@ router.get('/dashboard', managerController.getDashboard);
 
 // GET /api/manager/organization-performance
 router.get('/organization-performance', managerController.getOrganizationPerformance);
-
+router.get(
+  '/reporting-compliance',
+  managerController.getDailyReportingCompliance
+);
 // GET /api/manager/staff-performance
 router.get('/staff-performance', managerController.getStaffPerformance);
 

@@ -1,3 +1,4 @@
+
 import React, {
   useState,
   useEffect,
@@ -8,6 +9,7 @@ import { centerAdminService } from '../../services/centerAdminService';
 import { superAdminService } from '../../services/superAdminService';
 
 import SearchBox from '../../components/common/SearchBox';
+import PageHeader from '../../components/common/PageHeader';
 import Pagination from '../../components/common/Pagination';
 import Modal from '../../components/common/Modal';
 import LoadingState from '../../components/common/LoadingState';
@@ -15,37 +17,28 @@ import LoadingState from '../../components/common/LoadingState';
 import LocalServiceTable from '../../components/services/LocalServiceTable';
 import LocalServiceForm from '../../components/services/LocalServiceForm';
 
+import {
+  BriefcaseBusiness,
+  Layers3,Search,
+} from 'lucide-react';
+
 export default function ServicesPage() {
   const [services, setServices] = useState([]);
   const [localOrgs, setLocalOrgs] = useState([]);
-  const [globalServices, setGlobalServices] =
-    useState([]);
+  const [globalServices, setGlobalServices] = useState([]);
 
   const [loading, setLoading] = useState(true);
 
-  // ==========================================
   // SEARCH & PAGINATION
-  // ==========================================
-
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] =
-    useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // ==========================================
   // MODAL
-  // ==========================================
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingServiceId, setEditingServiceId] = useState(null);
 
-  const [isModalOpen, setIsModalOpen] =
-    useState(false);
-
-  const [editingServiceId, setEditingServiceId] =
-    useState(null);
-
-  // ==========================================
   // FORM
-  // ==========================================
-
   const [formData, setFormData] = useState({
     name: '',
     code: '',
@@ -55,10 +48,23 @@ export default function ServicesPage() {
 
   const [error, setError] = useState('');
 
-  // ==========================================
-  // FETCH INITIAL DATA
-  // ==========================================
+  // THEME-AWARE STYLES
+  const cardClass =
+    'rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900';
 
+  const headingClass =
+    'text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl';
+
+  const descriptionClass =
+    'mt-1 text-sm text-slate-500 dark:text-slate-400';
+
+  const labelClass =
+    'text-sm text-slate-600 dark:text-slate-300';
+
+  const selectClass =
+    'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200';
+
+  // FETCH INITIAL DATA
   useEffect(() => {
     fetchInitialData();
   }, []);
@@ -90,10 +96,7 @@ export default function ServicesPage() {
     }
   };
 
-  // ==========================================
   // SEARCH
-  // ==========================================
-
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
@@ -103,9 +106,7 @@ export default function ServicesPage() {
       return services;
     }
 
-    const term = searchTerm
-      .toLowerCase()
-      .trim();
+    const term = searchTerm.toLowerCase().trim();
 
     return services.filter((service) => {
       const nameMatch = service.name
@@ -116,15 +117,13 @@ export default function ServicesPage() {
         ?.toLowerCase()
         .includes(term);
 
-      const orgMatch =
-        service.organization?.name
-          ?.toLowerCase()
-          .includes(term);
+      const orgMatch = service.organization?.name
+        ?.toLowerCase()
+        .includes(term);
 
-      const globalMatch =
-        service.globalService?.name
-          ?.toLowerCase()
-          .includes(term);
+      const globalMatch = service.globalService?.name
+        ?.toLowerCase()
+        .includes(term);
 
       return (
         nameMatch ||
@@ -135,14 +134,16 @@ export default function ServicesPage() {
     });
   }, [services, searchTerm]);
 
-  // ==========================================
-  // PAGINATION
-  // ==========================================
+  // COUNTS
+  // Total services is the full list, independent of search.
+  const totalServices = services.length;
 
+  // The search count reflects the current search results.
+  const matchingServices = filteredServices.length;
+
+  // PAGINATION
   const totalPages =
-    Math.ceil(
-      filteredServices.length / itemsPerPage
-    ) || 1;
+    Math.ceil(filteredServices.length / itemsPerPage) || 1;
 
   const paginatedServices = useMemo(() => {
     const startIndex =
@@ -158,18 +159,14 @@ export default function ServicesPage() {
     itemsPerPage,
   ]);
 
-  // ==========================================
   // AVAILABLE GLOBAL SERVICES
-  // ==========================================
-
   const availableGlobalServices = useMemo(() => {
     if (!formData.organizationId) {
       return [];
     }
 
     const selectedLocalOrg = localOrgs.find(
-      (org) =>
-        org.id === formData.organizationId
+      (org) => org.id === formData.organizationId
     );
 
     if (!selectedLocalOrg) {
@@ -190,10 +187,9 @@ export default function ServicesPage() {
         );
       }
 
-      const localName =
-        selectedLocalOrg.name
-          ?.toLowerCase()
-          .trim();
+      const localName = selectedLocalOrg.name
+        ?.toLowerCase()
+        .trim();
 
       const globalOrgName =
         globalService.globalOrganization?.name
@@ -202,8 +198,8 @@ export default function ServicesPage() {
 
       return Boolean(
         localName &&
-          globalOrgName &&
-          localName === globalOrgName
+        globalOrgName &&
+        localName === globalOrgName
       );
     });
   }, [
@@ -212,10 +208,7 @@ export default function ServicesPage() {
     globalServices,
   ]);
 
-  // ==========================================
   // CREATE MODAL
-  // ==========================================
-
   const handleOpenCreateModal = () => {
     setEditingServiceId(null);
 
@@ -230,10 +223,7 @@ export default function ServicesPage() {
     setIsModalOpen(true);
   };
 
-  // ==========================================
   // EDIT MODAL
-  // ==========================================
-
   const handleOpenEditModal = (service) => {
     setEditingServiceId(service.id);
 
@@ -244,21 +234,16 @@ export default function ServicesPage() {
         service.organizationId ||
         service.organization?.id ||
         '',
-      globalServiceId:
-        service.globalServiceId || '',
+      globalServiceId: service.globalServiceId || '',
     });
 
     setError('');
     setIsModalOpen(true);
   };
 
-  // ==========================================
   // CLOSE MODAL
-  // ==========================================
-
   const handleCloseModal = () => {
     setIsModalOpen(false);
-
     setEditingServiceId(null);
 
     setFormData({
@@ -271,10 +256,7 @@ export default function ServicesPage() {
     setError('');
   };
 
-  // ==========================================
   // ORGANIZATION CHANGE
-  // ==========================================
-
   const handleOrganizationChange = (e) => {
     const orgId = e.target.value;
 
@@ -285,10 +267,7 @@ export default function ServicesPage() {
     }));
   };
 
-  // ==========================================
   // GLOBAL SERVICE SELECT
-  // ==========================================
-
   const handleGlobalSelect = (e) => {
     const selectedId = e.target.value;
 
@@ -301,29 +280,21 @@ export default function ServicesPage() {
       return;
     }
 
-    const selectedGlobal =
-      availableGlobalServices.find(
-        (service) =>
-          service.id === selectedId
-      );
+    const selectedGlobal = availableGlobalServices.find(
+      (service) => service.id === selectedId
+    );
 
     if (selectedGlobal) {
       setFormData((prev) => ({
         ...prev,
-        name:
-          selectedGlobal.name || prev.name,
-        code:
-          selectedGlobal.code || prev.code,
-        globalServiceId:
-          selectedGlobal.id,
+        name: selectedGlobal.name || prev.name,
+        code: selectedGlobal.code || prev.code,
+        globalServiceId: selectedGlobal.id,
       }));
     }
   };
 
-  // ==========================================
   // TOGGLE STATUS
-  // ==========================================
-
   const handleToggleStatus = async (
     serviceId,
     currentStatus
@@ -352,10 +323,7 @@ export default function ServicesPage() {
     }
   };
 
-  // ==========================================
   // TOGGLE FINANCIAL REPORTING
-  // ==========================================
-
   const handleToggleFinancials = async (
     serviceId,
     currentStatus
@@ -371,8 +339,7 @@ export default function ServicesPage() {
           service.id === serviceId
             ? {
                 ...service,
-                moneyReportingEnabled:
-                  !currentStatus,
+                moneyReportingEnabled: !currentStatus,
               }
             : service
         )
@@ -385,13 +352,8 @@ export default function ServicesPage() {
     }
   };
 
-  // ==========================================
   // DELETE
-  // ==========================================
-
-  const handleDeleteService = async (
-    serviceId
-  ) => {
+  const handleDeleteService = async (serviceId) => {
     if (
       !window.confirm(
         'Are you sure you want to delete this service?'
@@ -401,15 +363,10 @@ export default function ServicesPage() {
     }
 
     try {
-      await centerAdminService.deleteService(
-        serviceId
-      );
+      await centerAdminService.deleteService(serviceId);
 
       setServices((prev) =>
-        prev.filter(
-          (service) =>
-            service.id !== serviceId
-        )
+        prev.filter((service) => service.id !== serviceId)
       );
 
       if (
@@ -426,26 +383,19 @@ export default function ServicesPage() {
     }
   };
 
-  // ==========================================
   // CREATE / UPDATE
-  // ==========================================
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setError('');
 
     if (!formData.organizationId) {
-      setError(
-        'Please select a local organization.'
-      );
+      setError('Please select a local organization.');
       return;
     }
 
     const payload = {
       ...formData,
-      globalServiceId:
-        formData.globalServiceId || null,
+      globalServiceId: formData.globalServiceId || null,
     };
 
     try {
@@ -455,44 +405,33 @@ export default function ServicesPage() {
           payload
         );
       } else {
-        await centerAdminService.createService(
-          payload
-        );
+        await centerAdminService.createService(payload);
       }
 
       handleCloseModal();
-
       await fetchInitialData();
     } catch (err) {
       setError(
         err.response?.data?.message ||
           `Failed to ${
-            editingServiceId
-              ? 'update'
-              : 'create'
+            editingServiceId ? 'update' : 'create'
           } service.`
       );
     }
   };
 
-  // ==========================================
   // UI
-  // ==========================================
-
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-
+    <div className="min-w-0 space-y-6 p-4 sm:p-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
         <div>
-          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+          <h1 className={headingClass}>
             Local Services
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Service offerings configured for local
-            organizations.
+          <p className={descriptionClass}>
+            Service offerings configured for local organizations.
           </p>
         </div>
 
@@ -505,11 +444,54 @@ export default function ServicesPage() {
         </button>
       </div>
 
+      {/* Service Summary */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={`${cardClass} flex items-center gap-4 p-5`}>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            <BriefcaseBusiness className="h-6 w-6" />
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              Total Services
+            </p>
+
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {loading ? '—' : totalServices}
+            </p>
+
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              All configured local services
+            </p>
+          </div>
+        </div>
+
+        <div className={`${cardClass} flex items-center gap-4 p-5`}>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+            <Search className="h-6 w-6" />
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              Matching Services
+            </p>
+
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {loading ? '—' : matchingServices}
+            </p>
+
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {searchTerm.trim()
+                ? 'Services matching your search'
+                : 'Services matching current filters'}
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Search & Rows per Page */}
-      <div className="rounded-lg border bg-white p-4 shadow-sm">
-
+      <div className={`${cardClass} p-4`}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
           <div className="w-full sm:max-w-md">
             <SearchBox
               value={searchTerm}
@@ -520,21 +502,22 @@ export default function ServicesPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <span className="whitespace-nowrap">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="services-per-page"
+              className={`${labelClass} whitespace-nowrap`}
+            >
               Rows per page:
-            </span>
+            </label>
 
             <select
+              id="services-per-page"
               value={itemsPerPage}
               onChange={(e) => {
-                setItemsPerPage(
-                  Number(e.target.value)
-                );
-
+                setItemsPerPage(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={selectClass}
             >
               <option value={5}>5</option>
               <option value={10}>10</option>
@@ -542,41 +525,66 @@ export default function ServicesPage() {
               <option value={50}>50</option>
             </select>
           </div>
-
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+      {/* Services Table */}
+      <div className={`${cardClass} min-w-0 overflow-hidden`}>
+        {/* Table heading and count */}
+        <div className="flex flex-col gap-1 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+            Services List
+          </h2>
+
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {loading
+              ? 'Loading services...'
+              : `Showing ${
+                  paginatedServices.length
+                } of ${matchingServices} matching services`}
+          </p>
+        </div>
 
         {loading ? (
-          <LoadingState
-            message="Loading services..."
-          />
+          <LoadingState message="Loading services..." />
         ) : (
-          <LocalServiceTable
-            services={paginatedServices}
-            onToggleStatus={handleToggleStatus}
-            onToggleFinancials={
-              handleToggleFinancials
-            }
-            onEdit={handleOpenEditModal}
-            onDelete={handleDeleteService}
-          />
+          <div className="min-w-0">
+            <LocalServiceTable
+              services={paginatedServices}
+              onToggleStatus={handleToggleStatus}
+              onToggleFinancials={handleToggleFinancials}
+              onEdit={handleOpenEditModal}
+              onDelete={handleDeleteService}
+            />
+          </div>
         )}
 
-        {!loading &&
-          filteredServices.length > 0 && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={filteredServices.length}
-              itemsPerPage={itemsPerPage}
-              itemLabel="services"
-              onPageChange={setCurrentPage}
-            />
-          )}
+        {!loading && filteredServices.length === 0 && (
+          <div className="px-4 py-10 text-center">
+            <BriefcaseBusiness className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-600" />
 
+            <h3 className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              No services found
+            </h3>
+
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {searchTerm.trim()
+                ? 'Try a different search term.'
+                : 'Add a local service to get started.'}
+            </p>
+          </div>
+        )}
+
+        {!loading && filteredServices.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredServices.length}
+            itemsPerPage={itemsPerPage}
+            itemLabel="services"
+            onPageChange={setCurrentPage}
+          />
+        )}
       </div>
 
       {/* Modal */}
@@ -594,20 +602,15 @@ export default function ServicesPage() {
           formData={formData}
           setFormData={setFormData}
           localOrgs={localOrgs}
-          availableGlobalServices={
-            availableGlobalServices
-          }
+          availableGlobalServices={availableGlobalServices}
           error={error}
           editingServiceId={editingServiceId}
-          onOrganizationChange={
-            handleOrganizationChange
-          }
+          onOrganizationChange={handleOrganizationChange}
           onGlobalSelect={handleGlobalSelect}
           onSubmit={handleSubmit}
           onCancel={handleCloseModal}
         />
       </Modal>
-
     </div>
   );
 }

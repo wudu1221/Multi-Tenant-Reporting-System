@@ -1,6 +1,16 @@
 
 import React from 'react';
 
+const labelClass =
+  'mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300';
+
+const inputClass =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 ' +
+  'text-sm text-slate-900 placeholder:text-slate-400 ' +
+  'focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 ' +
+  'dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 ' +
+  'dark:placeholder:text-slate-500';
+
 export default function CenterForm({
   formData,
   setFormData,
@@ -11,18 +21,19 @@ export default function CenterForm({
 }) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
+      {/* Error message */}
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+        >
           {error}
         </div>
       )}
 
       {/* Center Name */}
       <div>
-        <label
-          htmlFor="center-name"
-          className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
-        >
+        <label htmlFor="center-name" className={labelClass}>
           Center Name
         </label>
 
@@ -38,35 +49,13 @@ export default function CenterForm({
               name: e.target.value,
             })
           }
-          className="
-            w-full
-            rounded-md
-            border
-            border-gray-300
-            dark:border-slate-700
-            bg-white
-            dark:bg-slate-800
-            px-3
-            py-2
-            text-sm
-            text-gray-900
-            dark:text-white
-            placeholder:text-gray-400
-            dark:placeholder:text-slate-500
-            focus:border-blue-500
-            focus:outline-none
-            focus:ring-2
-            focus:ring-blue-500
-          "
+          className={inputClass}
         />
       </div>
 
       {/* Center Code */}
       <div>
-        <label
-          htmlFor="center-code"
-          className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
-        >
+        <label htmlFor="center-code" className={labelClass}>
           Center Code
         </label>
 
@@ -82,43 +71,23 @@ export default function CenterForm({
               code: e.target.value,
             })
           }
-          className="
-            w-full
-            rounded-md
-            border
-            border-gray-300
-            dark:border-slate-700
-            bg-white
-            dark:bg-slate-800
-            px-3
-            py-2
-            text-sm
-            font-mono
-            text-gray-900
-            dark:text-white
-            placeholder:text-gray-400
-            dark:placeholder:text-slate-500
-            focus:border-blue-500
-            focus:outline-none
-            focus:ring-2
-            focus:ring-blue-500
-          "
+          className={`${inputClass} font-mono`}
         />
       </div>
 
-      {/* Actions */}
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+      {/* Form actions */}
+      <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 dark:border-slate-700 sm:flex-row sm:justify-end">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Cancel
         </button>
 
         <button
           type="submit"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
         >
           {editingCenter ? 'Save Changes' : 'Create Center'}
         </button>
@@ -126,4 +95,3 @@ export default function CenterForm({
     </form>
   );
 }
-

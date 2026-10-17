@@ -1,4 +1,8 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
+
+import { Users, Search } from 'lucide-react';
+
 import { centerAdminService } from '../../services/centerAdminService';
 
 // Reusable UI components
@@ -13,11 +17,8 @@ import DataTable from '../../components/common/DataTable';
 import Pagination from '../../components/common/Pagination';
 import UserForm from '../../components/users/UserForm';
 
-// Keep this outside the component so it does not cause
-// UserForm to reset while typing.
+// Keep this outside the component so UserForm does not reset while typing.
 const CENTER_USER_ROLES = ['STAFF', 'MANAGER'];
-
-const USERS_PER_PAGE = 10;
 
 export default function StaffPage() {
   // ============================================================
@@ -34,6 +35,7 @@ export default function StaffPage() {
 
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // ============================================================
   // MODAL
@@ -42,6 +44,22 @@ export default function StaffPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  // ============================================================
+  // THEME-AWARE STYLES
+  // ============================================================
+
+  const cardClass =
+    'rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-900';
+
+  const headingClass =
+    'text-xl font-bold text-gray-900 dark:text-white sm:text-2xl';
+
+  const descriptionClass =
+    'mt-1 text-sm text-gray-500 dark:text-slate-400';
+
+  const selectClass =
+    'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white';
 
   // ============================================================
   // FETCH DATA
@@ -95,9 +113,7 @@ export default function StaffPage() {
         user.username?.toLowerCase().includes(searchTerm) ||
         user.email?.toLowerCase().includes(searchTerm) ||
         user.role?.toLowerCase().includes(searchTerm) ||
-        user.organization?.name
-          ?.toLowerCase()
-          .includes(searchTerm)
+        user.organization?.name?.toLowerCase().includes(searchTerm)
       );
     });
   }, [users, search]);
@@ -108,33 +124,39 @@ export default function StaffPage() {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredUsers.length / USERS_PER_PAGE)
+    Math.ceil(filteredUsers.length / itemsPerPage)
   );
 
+  // Ensure the selected page remains valid after filtering or updates.
+  const safePage = Math.min(page, totalPages);
+
   useEffect(() => {
-    if (page > totalPages) {
-      setPage(totalPages);
+    if (page !== safePage) {
+      setPage(safePage);
     }
-  }, [page, totalPages]);
+  }, [page, safePage]);
+
+  const startIndex = (safePage - 1) * itemsPerPage;
 
   const paginatedUsers = useMemo(() => {
-    const startIndex = (page - 1) * USERS_PER_PAGE;
-    const endIndex = startIndex + USERS_PER_PAGE;
+    return filteredUsers.slice(
+      startIndex,
+      startIndex + itemsPerPage
+    );
+  }, [filteredUsers, startIndex, itemsPerPage]);
 
-    return filteredUsers.slice(startIndex, endIndex);
-  }, [filteredUsers, page]);
+  // Change rows per page
+  const handleItemsPerPageChange = (event) => {
+    setItemsPerPage(Number(event.target.value));
+    setPage(1);
+  };
 
   // ============================================================
   // OPEN MODAL
   // ============================================================
 
   const handleOpenModal = (user = null) => {
-    if (user) {
-      setEditingUser(user);
-    } else {
-      setEditingUser(null);
-    }
-
+    setEditingUser(user);
     setIsModalOpen(true);
   };
 
@@ -173,12 +195,10 @@ export default function StaffPage() {
 
       await fetchInitialData();
 
-      // Return to first page after creating/updating
+      // Return to the first page after creating/updating.
       setPage(1);
     } catch (err) {
-      // Important:
-      // Re-throw the error so UserForm can display
-      // the backend error message.
+      // Allow UserForm to display the backend error.
       throw err;
     } finally {
       setSaving(false);
@@ -222,9 +242,7 @@ export default function StaffPage() {
     {
       key: 'role',
       label: 'Role',
-      render: (user) => (
-        <RoleBadge role={user.role} />
-      ),
+      render: (user) => <RoleBadge role={user.role} />,
     },
     {
       key: 'organization',
@@ -241,26 +259,71 @@ export default function StaffPage() {
     },
   ];
 
+  // ============================================================
+  // UI
+  // ============================================================
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
-      {/* ======================================================
-          PAGE HEADER
-      ======================================================= */}
-
+      {/* PAGE HEADER */}
       <PageHeader
         title="Center Staff Management"
-        description="Manage local staff and managers assigned to this center."
+        description="Manage local staff and a manager assigned to this center."
         actionLabel="+ Add Center User"
         onAction={() => handleOpenModal()}
       />
 
-      {/* ======================================================
-          SEARCH
-      ======================================================= */}
+{/* STAFF SUMMARY CARDS */}
+<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  {/* TOTAL STAFF */}
+  <div className={`${cardClass} flex items-center gap-4 p-5`}>
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+      <Users className="h-6 w-6" />
+    </div>
 
-      <div className="rounded-lg border bg-white p-4 shadow-sm">
-        <div className="w-full max-w-md">
+    <div className="min-w-0">
+      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+        Total Staff
+      </p>
+
+      <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+        {loading ? '—' : users.length}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        All staff and managers in this center
+      </p>
+    </div>
+  </div>
+
+  {/* MATCHING STAFF */}
+  <div className={`${cardClass} flex items-center gap-4 p-5`}>
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+      <Search className="h-6 w-6" />
+    </div>
+
+    <div className="min-w-0">
+      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+        Matching Staff
+      </p>
+
+      <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+        {loading ? '—' : filteredUsers.length}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        {search.trim()
+          ? 'Staff members matching your search'
+          : 'Currently matching all staff'}
+      </p>
+    </div>
+  </div>
+</div>
+
+
+      {/* SEARCH */}
+      <div className={cardClass}>
+        <div className="w-full sm:max-w-md">
           <SearchBox
             value={search}
             onChange={handleSearchChange}
@@ -269,17 +332,57 @@ export default function StaffPage() {
         </div>
       </div>
 
-      {/* ======================================================
-          TABLE
-      ======================================================= */}
+      {/* STAFF TABLE */}
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-colors dark:border-slate-700 dark:bg-slate-900">
+        {/* TABLE HEADER / COUNT / ROWS PER PAGE */}
+        <div className="flex flex-col gap-4 border-b border-gray-200 px-4 py-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+              Staff List
+            </h2>
 
-      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+            <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+              {loading
+                ? 'Loading staff records...'
+                : filteredUsers.length === 0
+                  ? 'Showing 0 of 0 matching staff members'
+                  : `Showing ${startIndex + 1}–${Math.min(
+                      startIndex + paginatedUsers.length,
+                      filteredUsers.length
+                    )} of ${filteredUsers.length} matching staff members`}
+            </p>
+          </div>
+
+          {!loading && (
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="staff-rows-per-page"
+                className="whitespace-nowrap text-sm text-gray-600 dark:text-slate-300"
+              >
+                Rows per page:
+              </label>
+
+              <select
+                id="staff-rows-per-page"
+                value={itemsPerPage}
+                onChange={handleItemsPerPageChange}
+                className={selectClass}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* TABLE CONTENT */}
         {loading ? (
           <LoadingState message="Loading staff..." />
         ) : filteredUsers.length === 0 ? (
           <EmptyState
             message={
-              search
+              search.trim()
                 ? 'No staff members match your search.'
                 : 'No staff members found.'
             }
@@ -291,53 +394,46 @@ export default function StaffPage() {
             getRowKey={(user) => user.id}
             renderActions={(user) => (
               <div className="flex items-center justify-end gap-2">
-                {/* Edit */}
+                {/* EDIT */}
                 <button
                   type="button"
                   onClick={() => handleOpenModal(user)}
-                  className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                  className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-900/60"
                 >
                   Edit
                 </button>
 
-                {/* Activate / Deactivate */}
+                {/* ACTIVATE / DEACTIVATE */}
                 <button
                   type="button"
                   onClick={() => handleToggleStatus(user)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  className={`rounded-md border px-3 py-1.5 text-xs font-medium transition ${
                     user.isActive
-                      ? 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-                      : 'border border-green-200 bg-green-50 text-green-700 hover:bg-green-100'
+                      ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/50'
+                      : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100 dark:border-green-900 dark:bg-green-950/40 dark:text-green-300 dark:hover:bg-green-900/50'
                   }`}
                 >
-                  {user.isActive
-                    ? 'Deactivate'
-                    : 'Activate'}
+                  {user.isActive ? 'Deactivate' : 'Activate'}
                 </button>
               </div>
             )}
           />
         )}
 
-        {/* ====================================================
-            PAGINATION
-        ===================================================== */}
-
+        {/* PAGINATION */}
         {!loading && filteredUsers.length > 0 && (
           <Pagination
-            currentPage={page}
+            currentPage={safePage}
             totalPages={totalPages}
             totalItems={filteredUsers.length}
-            itemsPerPage={USERS_PER_PAGE}
+            itemsPerPage={itemsPerPage}
+            itemLabel="staff members"
             onPageChange={setPage}
           />
         )}
       </div>
 
-      {/* ======================================================
-          USER MODAL
-      ======================================================= */}
-
+      {/* USER MODAL */}
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
@@ -356,9 +452,7 @@ export default function StaffPage() {
           showOrganizationField={true}
           organizationRequired={false}
           submitLabel={
-            editingUser
-              ? 'Update User'
-              : 'Create User'
+            editingUser ? 'Update User' : 'Create User'
           }
           loading={saving}
           onSubmit={handleSubmit}

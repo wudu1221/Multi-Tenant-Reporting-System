@@ -38,6 +38,28 @@ const getOrganizationPerformance = async (req, res, next) => {
   }
 };
 
+
+
+const getDailyReportingCompliance = async (req, res, next) => {
+  try {
+    const centerId = req.user.centerId;
+
+    const data =
+      await managerService.getDailyReportingCompliance(
+        centerId,
+        req.query
+      );
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
 const getStaffPerformance = async (req, res, next) => {
   try {
     const { period, startDate, endDate } = req.query;
@@ -58,6 +80,7 @@ const getStaffPerformance = async (req, res, next) => {
 };
 
 module.exports = {
+  getDailyReportingCompliance,
   getDashboard,
   getOrganizationPerformance,
   getStaffPerformance,

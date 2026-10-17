@@ -193,6 +193,120 @@ class ManagerService {
   }
 
   /**
+   * Daily Reporting Compliance
+   * Shows which active staff members submitted a report
+   * for the selected Ethiopian calendar date.
+   */
+  async getDailyReportingCompliance(centerId, query) {
+    const { startDate, endDate } = query;
+
+    // Compliance is for one date, not a date range.
+    const selectedDate = startDate || endDate;
+
+    // if (!selectedDate) {
+    //   throw new Error(
+    //     'A selected date is required for reporting compliance.'
+    //   );
+    // }
+  const { start, end } = selectedDate
+    ? getDateRange('custom', selectedDate, selectedDate)
+    : getDateRange('daily');
+
+    // const { start, end } = getDateRange(
+    //   'custom',
+    //   selectedDate,
+    //   selectedDate
+    // );
+
+    // Staff who are currently expected to report.
+    const expectedStaff = await prisma.user.findMany({
+      where: {
+        centerId,
+        role: 'STAFF',
+        isActive: true,
+        organizationId: { not: null },
+        organization: {
+          is: {
+            isActive: true,
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        organization: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: {
+        fullName: 'asc',
+      },
+    });
+
+    // Reports for the center and selected date.
+    const reports = await prisma.dailyReport.findMany({
+      where: {
+        centerId,
+        reportDate: {
+          gte: start,
+          lte: end,
+        },
+      },
+      select: {
+        id: true,
+        submittedById: true,
+        reportDate: true,
+        organizationId: true,
+      },
+    });
+
+    const reportsByStaffId = new Map(
+      reports.map((report) => [report.submittedById, report])
+    );
+
+    const staff = expectedStaff.map((member) => {
+      const report = reportsByStaffId.get(member.id);
+
+      return {
+        staffId: member.id,
+        fullName: member.fullName,
+        email: member.email,
+        organizationId: member.organization.id,
+        organizationName: member.organization.name,
+        status: report ? 'SUBMITTED' : 'MISSING',
+        reportId: report?.id || null,
+      };
+    });
+
+    const submittedCount = staff.filter(
+      (member) => member.status === 'SUBMITTED'
+    ).length;
+
+    const expectedCount = staff.length;
+    const missingCount = expectedCount - submittedCount;
+
+    return {
+      dateRange: { start, end },
+      summary: {
+        expectedCount,
+        submittedCount,
+        missingCount,
+        submissionRate:
+          expectedCount === 0
+            ? 0
+            : Number(
+                ((submittedCount / expectedCount) * 100).toFixed(2)
+              ),
+      },
+      staff,
+    };
+  }
+
+  /**
    * Staff Performance and Comparison within Center
    */
   async getStaffPerformance(centerId, query) {

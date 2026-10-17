@@ -9,15 +9,16 @@ export default function DataTable({
   emptyMessage = 'No data found.',
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+    <div className="w-full overflow-x-auto">
+      <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-700">
+        {/* TABLE HEADER */}
+        <thead className="bg-gray-50 dark:bg-slate-800">
           <tr>
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 ${
+                className={`whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-300 ${
                   column.className || ''
                 }`}
               >
@@ -28,7 +29,7 @@ export default function DataTable({
             {renderActions && (
               <th
                 scope="col"
-                className="sticky right-0 bg-gray-50 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500"
+                className="sticky right-0 z-10 whitespace-nowrap bg-gray-50 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:bg-slate-800 dark:text-slate-300"
               >
                 Actions
               </th>
@@ -36,12 +37,13 @@ export default function DataTable({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-gray-200 bg-white">
+        {/* TABLE BODY */}
+        <tbody className="divide-y divide-gray-200 bg-white dark:divide-slate-700 dark:bg-slate-900">
           {data.length === 0 ? (
             <tr>
               <td
                 colSpan={columns.length + (renderActions ? 1 : 0)}
-                className="px-4 py-8 text-center text-sm text-gray-500"
+                className="px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400"
               >
                 {emptyMessage}
               </td>
@@ -49,13 +51,17 @@ export default function DataTable({
           ) : (
             data.map((row, index) => (
               <tr
-                key={getRowKey ? getRowKey(row, index) : row.id || index}
-                className="hover:bg-gray-50"
+                key={
+                  getRowKey
+                    ? getRowKey(row, index)
+                    : row.id || index
+                }
+                className="transition-colors hover:bg-gray-50 dark:hover:bg-slate-800/70"
               >
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className={`whitespace-nowrap px-4 py-3 text-sm text-gray-700 ${
+                    className={`whitespace-nowrap px-4 py-3 text-sm text-gray-700 dark:text-slate-200 ${
                       column.className || ''
                     }`}
                   >
@@ -66,7 +72,7 @@ export default function DataTable({
                 ))}
 
                 {renderActions && (
-                  <td className="sticky right-0 whitespace-nowrap bg-white px-4 py-3 text-right text-sm">
+                  <td className="sticky right-0 whitespace-nowrap bg-white px-4 py-3 text-right text-sm transition-colors dark:bg-slate-900">
                     {renderActions(row, index)}
                   </td>
                 )}

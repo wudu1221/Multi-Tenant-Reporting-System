@@ -1,4 +1,6 @@
+
 import React, { useState, useEffect } from 'react';
+import { Building2, Search } from 'lucide-react';
 
 import { superAdminService } from '../../services/superAdminService';
 
@@ -10,22 +12,50 @@ import LoadingState from '../../components/common/LoadingState';
 import GlobalOrganizationForm from '../../components/organizations/GlobalOrganizationForm';
 import GlobalOrganizationTable from '../../components/organizations/GlobalOrganizationTable';
 
+const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
+
+const cardClass =
+  'rounded-xl border border-slate-200 bg-white shadow-sm ' +
+  'dark:border-slate-700 dark:bg-slate-900';
+
+const fieldClass =
+  'rounded-lg border border-slate-300 bg-white px-3 py-2 ' +
+  'text-sm text-slate-900 outline-none ' +
+  'focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 ' +
+  'dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100';
+
 export default function GlobalOrgsPage() {
+  // ==========================================
+  // DATA STATE
+  // ==========================================
+
   const [globalOrgs, setGlobalOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Search
+  // ==========================================
+  // SEARCH
+  // ==========================================
+
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
+  // ==========================================
+  // PAGINATION
+  // ==========================================
 
-  // Modal
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  // ==========================================
+  // MODAL
+  // ==========================================
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOrg, setEditingOrg] = useState(null);
 
-  // Form
+  // ==========================================
+  // FORM
+  // ==========================================
+
   const [formData, setFormData] = useState({
     name: '',
     code: '',
@@ -33,13 +63,13 @@ export default function GlobalOrgsPage() {
 
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetchGlobalOrgs();
-  }, []);
-
   // ==========================================
   // FETCH GLOBAL ORGANIZATIONS
   // ==========================================
+
+  useEffect(() => {
+    fetchGlobalOrgs();
+  }, []);
 
   const fetchGlobalOrgs = async () => {
     try {
@@ -47,7 +77,7 @@ export default function GlobalOrgsPage() {
 
       const data = await superAdminService.getGlobalOrgs();
 
-      setGlobalOrgs(data);
+      setGlobalOrgs(data || []);
     } catch (err) {
       console.error(
         'Failed to load global organizations:',
@@ -59,7 +89,7 @@ export default function GlobalOrgsPage() {
   };
 
   // ==========================================
-  // SEARCH
+  // SEARCH / FILTER
   // ==========================================
 
   const filteredOrgs = globalOrgs.filter((org) => {
@@ -81,7 +111,7 @@ export default function GlobalOrgsPage() {
   });
 
   // ==========================================
-  // PAGINATION
+  // PAGINATION CALCULATIONS
   // ==========================================
 
   const totalPages =
@@ -95,10 +125,29 @@ export default function GlobalOrgsPage() {
     startIndex + itemsPerPage
   );
 
+  const startItem =
+    filteredOrgs.length === 0 ? 0 : startIndex + 1;
+
+  const endItem = Math.min(
+    currentPage * itemsPerPage,
+    filteredOrgs.length
+  );
+
+  // ==========================================
+  // SEARCH HANDLER
+  // ==========================================
+
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
 
-    // Always return to page 1 after searching
+  // ==========================================
+  // ROWS PER PAGE
+  // ==========================================
+
+  const handlePageSizeChange = (e) => {
+    setItemsPerPage(Number(e.target.value));
     setCurrentPage(1);
   };
 
@@ -130,7 +179,6 @@ export default function GlobalOrgsPage() {
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-
     setEditingOrg(null);
 
     setFormData({
@@ -157,14 +205,16 @@ export default function GlobalOrgsPage() {
           formData
         );
       } else {
-        await superAdminService.createGlobalOrg(
-          formData
-        );
+        await superAdminService.createGlobalOrg(formData);
       }
 
       handleCloseModal();
 
       await fetchGlobalOrgs();
+
+      // Return to page 1 after saving so newly created
+      // organizations are easy to find.
+      setCurrentPage(1);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -189,15 +239,36 @@ export default function GlobalOrgsPage() {
     try {
       await superAdminService.deleteGlobalOrg(id);
 
-      await fetchGlobalOrgs();
+      // Update local state after a successful deletion.
+      const remainingOrgs = globalOrgs.filter(
+        (org) => org.id !== id
+      );
 
-      // If deleting the last item on a page,
-      // move back one page.
-      if (
-        currentPage > 1 &&
-        paginatedOrgs.length === 1
-      ) {
-        setCurrentPage((prev) => prev - 1);
+      setGlobalOrgs(remainingOrgs);
+
+      // Calculate the last available page after deletion.
+      const remainingFilteredCount = remainingOrgs.filter(
+        (org) => {
+          const query = searchQuery.toLowerCase().trim();
+
+          if (!query) {
+            return true;
+          }
+
+          return (
+            org.name?.toLowerCase().includes(query) ||
+            org.code?.toLowerCase().includes(query)
+          );
+        }
+      ).length;
+
+      const lastPage = Math.max(
+        1,
+        Math.ceil(remainingFilteredCount / itemsPerPage)
+      );
+
+      if (currentPage > lastPage) {
+        setCurrentPage(lastPage);
       }
     } catch (err) {
       alert(
@@ -213,19 +284,17 @@ export default function GlobalOrgsPage() {
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
-
       {/* ======================================
           PAGE HEADER
       ====================================== */}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
         <div>
-          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
             Global Organizations
           </h1>
 
-          <p className="mt-1 max-w-2xl text-sm text-gray-500">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Master taxonomy identities for cross-center
             aggregation.
           </p>
@@ -241,26 +310,103 @@ export default function GlobalOrgsPage() {
       </div>
 
       {/* ======================================
+          ORGANIZATION SUMMARY CARDS
+      ====================================== */}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* TOTAL ORGANIZATIONS */}
+
+        <div className={`${cardClass} flex items-center gap-4 p-5`}>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            <Building2 className="h-6 w-6" />
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              Total Organizations
+            </p>
+
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {loading ? '—' : globalOrgs.length}
+            </p>
+
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              All configured global organizations
+            </p>
+          </div>
+        </div>
+
+        {/* MATCHING ORGANIZATIONS */}
+
+        <div className={`${cardClass} flex items-center gap-4 p-5`}>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+            <Search className="h-6 w-6" />
+          </div>
+
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              Matching Organizations
+            </p>
+
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {loading ? '—' : filteredOrgs.length}
+            </p>
+
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {searchQuery.trim()
+                ? 'Organizations matching your search'
+                : 'All organizations matching current filters'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ======================================
           SEARCH
       ====================================== */}
 
-      <div className="rounded-lg border bg-white p-4 shadow-sm">
+      <div className={`${cardClass} p-4`}>
         <div className="w-full sm:max-w-md">
-
           <SearchBox
             value={searchQuery}
             onChange={handleSearchChange}
             placeholder="Search by name or code..."
           />
-
         </div>
       </div>
 
       {/* ======================================
-          TABLE
+          ORGANIZATIONS TABLE
       ====================================== */}
 
-      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+      <div className={`${cardClass} overflow-hidden`}>
+        {/* TABLE TOP BAR */}
+
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <label
+              htmlFor="global-orgs-page-size"
+              className="text-sm text-slate-600 dark:text-slate-300"
+            >
+              Rows per page
+            </label>
+
+            <select
+              id="global-orgs-page-size"
+              value={itemsPerPage}
+              onChange={handlePageSizeChange}
+              className={fieldClass}
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* TABLE CONTENT */}
 
         {loading ? (
           <LoadingState
@@ -275,20 +421,28 @@ export default function GlobalOrgsPage() {
         )}
 
         {/* ====================================
-            PAGINATION
+            PAGINATION FOOTER
         ==================================== */}
 
         {!loading && filteredOrgs.length > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredOrgs.length}
-            itemsPerPage={itemsPerPage}
-            itemLabel="organizations"
-            onPageChange={setCurrentPage}
-          />
-        )}
+          <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-sm text-slate-500 dark:text-slate-400">
+              Showing {startItem}–{endItem} of{' '}
+              {filteredOrgs.length} organizations
+            </span>
 
+            <div className="min-w-0">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={filteredOrgs.length}
+                itemsPerPage={itemsPerPage}
+                itemLabel="organizations"
+                onPageChange={setCurrentPage}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ======================================
@@ -305,7 +459,6 @@ export default function GlobalOrgsPage() {
         }
         size="md"
       >
-
         <GlobalOrganizationForm
           formData={formData}
           setFormData={setFormData}
@@ -314,9 +467,7 @@ export default function GlobalOrgsPage() {
           onSubmit={handleSubmit}
           onCancel={handleCloseModal}
         />
-
       </Modal>
-
     </div>
   );
 }
