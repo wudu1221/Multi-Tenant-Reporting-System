@@ -20,6 +20,9 @@ const assertManagedRole = (role) => {
 // ------------------------------------------
 // Validate organization
 // ------------------------------------------
+// ------------------------------------------
+// Validate organization
+// ------------------------------------------
 
 const validateOrganization = async (centerId, organizationId) => {
   if (!organizationId) {
@@ -30,6 +33,7 @@ const validateOrganization = async (centerId, organizationId) => {
     where: {
       id: organizationId,
       centerId,
+      isActive: true,
     },
     select: {
       id: true,
@@ -38,7 +42,7 @@ const validateOrganization = async (centerId, organizationId) => {
 
   if (!organization) {
     const error = new Error(
-      'The selected organization does not belong to your center.'
+      'The selected organization is inactive or does not belong to your center.'
     );
     error.statusCode = 400;
     throw error;

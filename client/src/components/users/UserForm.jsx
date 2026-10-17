@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 
 export default function UserForm({
@@ -26,6 +25,21 @@ export default function UserForm({
   });
 
   const [error, setError] = useState('');
+  // Only active organizations can be newly selected.
+const activeOrganizations = organizations.filter(
+  (organization) => organization.isActive !== false
+);
+
+// Check whether the user is currently assigned to an inactive organization.
+const currentOrganizationIsInactive = Boolean(
+  initialData.id &&
+    initialData.organizationId &&
+    organizations.some(
+      (organization) =>
+        organization.id === initialData.organizationId &&
+        organization.isActive === false
+    )
+);
 
   useEffect(() => {
     setFormData({
@@ -41,9 +55,12 @@ export default function UserForm({
     setError('');
   }, [initialData, roles]);
 
-  // ============================================================
-  // HANDLE FORM CHANGES
-  // ============================================================
+  // Shared styling for text inputs and dropdowns.
+  const fieldClassName =
+    'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400 dark:focus:ring-blue-400 dark:disabled:bg-slate-900 dark:disabled:text-slate-500';
+
+  const labelClassName =
+    'mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200';
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -55,17 +72,13 @@ export default function UserForm({
         ...current,
         role: value,
 
-        // SUPER_MANAGER cannot have a center
+        // SUPER_MANAGER cannot have a center.
         centerId:
-          value === 'SUPER_MANAGER'
-            ? ''
-            : current.centerId,
+          value === 'SUPER_MANAGER' ? '' : current.centerId,
 
-        // MANAGER cannot have an organization
+        // MANAGER cannot have an organization.
         organizationId:
-          value === 'MANAGER'
-            ? ''
-            : current.organizationId,
+          value === 'MANAGER' ? '' : current.organizationId,
       }));
 
       return;
@@ -77,18 +90,11 @@ export default function UserForm({
     }));
   };
 
-  // ============================================================
-  // HANDLE SUBMIT
-  // ============================================================
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
 
-    // ----------------------------------------------------------
-    // BASIC VALIDATION
-    // ----------------------------------------------------------
-
+    // Basic validation.
     if (!formData.fullName.trim()) {
       setError('Full name is required.');
       return;
@@ -109,18 +115,13 @@ export default function UserForm({
       return;
     }
 
-    // Password is required only when creating a user
+    // Password is required when creating a user.
     if (!initialData.id && !formData.password) {
       setError('Password is required.');
       return;
     }
 
-    // ----------------------------------------------------------
-    // CENTER VALIDATION
-    // ----------------------------------------------------------
-
-    // Center is required only when the selected role is
-    // CENTER_ADMIN.
+    // Center validation.
     if (
       showCenterField &&
       formData.role === 'CENTER_ADMIN' &&
@@ -130,10 +131,7 @@ export default function UserForm({
       return;
     }
 
-    // ----------------------------------------------------------
-    // ORGANIZATION VALIDATION
-    // ----------------------------------------------------------
-
+    // Organization validation.
     if (
       organizationRequired &&
       formData.role === 'STAFF' &&
@@ -143,10 +141,7 @@ export default function UserForm({
       return;
     }
 
-    // ----------------------------------------------------------
-    // BUILD PAYLOAD
-    // ----------------------------------------------------------
-
+    // Build payload.
     const payload = {
       fullName: formData.fullName.trim(),
       username: formData.username.trim(),
@@ -154,47 +149,51 @@ export default function UserForm({
       role: formData.role,
     };
 
-    // Only include password when provided
-    if (formData.password) {
-      payload.password = formData.password;
-    }
+    // Include password only when provided.
+    // if (formData.password) {
+    //   payload.password = formData.password;
+    // }
+    // TEMPORARY DEBUGGING — do not log the actual password.
+console.log('UserForm password check:', {
+  passwordEntered: formData.password.length > 0,
+  passwordLength: formData.password.length,
+});
 
-    // ----------------------------------------------------------
-    // CENTER
-    // ----------------------------------------------------------
+if (formData.password.length > 0) {
+  payload.password = formData.password;
+}
+
+console.log('UserForm payload keys:', Object.keys(payload));
+console.log('UserForm payload includes password:', 'password' in payload);
 
     // Only CENTER_ADMIN can receive a centerId.
-    if (
-      showCenterField &&
-      formData.role === 'CENTER_ADMIN'
-    ) {
+    if (showCenterField && formData.role === 'CENTER_ADMIN') {
       payload.centerId = formData.centerId || null;
     } else if (showCenterField) {
-      // Explicitly clear the center for roles such as
-      // SUPER_MANAGER.
       payload.centerId = null;
     }
 
-    // ----------------------------------------------------------
-    // ORGANIZATION
-    // ----------------------------------------------------------
-
     // Only STAFF can receive an organizationId.
-    if (
-      showOrganizationField &&
-      formData.role === 'STAFF'
-    ) {
-      payload.organizationId =
-        formData.organizationId || null;
-    } else if (showOrganizationField) {
-      // Explicitly clear organization for MANAGER.
-      payload.organizationId = null;
-    }
+  
+ // Only STAFF can receive an organizationId.
+if (showOrganizationField && formData.role === 'STAFF') {
+  const keepingExistingInactiveOrganization =
+    Boolean(initialData.id) &&
+    currentOrganizationIsInactive &&
+    formData.organizationId === initialData.organizationId;
 
-    // ----------------------------------------------------------
-    // SUBMIT
-    // ----------------------------------------------------------
+  // Do not send organizationId if the existing inactive assignment
+  // has not changed. The backend will preserve the current assignment.
+  if (!keepingExistingInactiveOrganization) {
+    payload.organizationId = formData.organizationId || null;
+  }
+} else if (showOrganizationField) {
+  // MANAGER cannot have an organization assignment.
+  payload.organizationId = null;
+}
 
+
+    // Submit.
     try {
       await onSubmit(payload);
     } catch (err) {
@@ -210,25 +209,19 @@ export default function UserForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* ======================================================
-          ERROR
-      ======================================================= */}
-
+      {/* Error message */}
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
+        >
           {error}
         </div>
       )}
 
-      {/* ======================================================
-          FULL NAME
-      ======================================================= */}
-
+      {/* Full name */}
       <div>
-        <label
-          htmlFor="fullName"
-          className="mb-1 block text-sm font-medium text-gray-700"
-        >
+        <label htmlFor="fullName" className={labelClassName}>
           Full Name
         </label>
 
@@ -239,20 +232,14 @@ export default function UserForm({
           value={formData.fullName}
           onChange={handleChange}
           disabled={loading}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+          className={fieldClassName}
           placeholder="Enter full name"
         />
       </div>
 
-      {/* ======================================================
-          USERNAME
-      ======================================================= */}
-
+      {/* Username */}
       <div>
-        <label
-          htmlFor="username"
-          className="mb-1 block text-sm font-medium text-gray-700"
-        >
+        <label htmlFor="username" className={labelClassName}>
           Username
         </label>
 
@@ -263,20 +250,14 @@ export default function UserForm({
           value={formData.username}
           onChange={handleChange}
           disabled={loading}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+          className={fieldClassName}
           placeholder="Enter username"
         />
       </div>
 
-      {/* ======================================================
-          EMAIL
-      ======================================================= */}
-
+      {/* Email */}
       <div>
-        <label
-          htmlFor="email"
-          className="mb-1 block text-sm font-medium text-gray-700"
-        >
+        <label htmlFor="email" className={labelClassName}>
           Email
         </label>
 
@@ -287,24 +268,18 @@ export default function UserForm({
           value={formData.email}
           onChange={handleChange}
           disabled={loading}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+          className={fieldClassName}
           placeholder="Enter email"
         />
       </div>
 
-      {/* ======================================================
-          PASSWORD
-      ======================================================= */}
-
+      {/* Password */}
       <div>
-        <label
-          htmlFor="password"
-          className="mb-1 block text-sm font-medium text-gray-700"
-        >
+        <label htmlFor="password" className={labelClassName}>
           Password
 
           {initialData.id && (
-            <span className="ml-1 text-xs font-normal text-gray-500">
+            <span className="ml-1 text-xs font-normal text-gray-500 dark:text-slate-400">
               (leave blank to keep current password)
             </span>
           )}
@@ -317,7 +292,7 @@ export default function UserForm({
           value={formData.password}
           onChange={handleChange}
           disabled={loading}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+          className={fieldClassName}
           placeholder={
             initialData.id
               ? 'Enter new password if changing'
@@ -326,15 +301,9 @@ export default function UserForm({
         />
       </div>
 
-      {/* ======================================================
-          ROLE
-      ======================================================= */}
-
+      {/* Role */}
       <div>
-        <label
-          htmlFor="role"
-          className="mb-1 block text-sm font-medium text-gray-700"
-        >
+        <label htmlFor="role" className={labelClassName}>
           Role
         </label>
 
@@ -344,7 +313,7 @@ export default function UserForm({
           value={formData.role}
           onChange={handleChange}
           disabled={loading || disableRole}
-          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+          className={fieldClassName}
         >
           <option value="">Select role</option>
 
@@ -356,110 +325,100 @@ export default function UserForm({
         </select>
       </div>
 
-      {/* ======================================================
-          CENTER
-          
-          Only CENTER_ADMIN sees the Center field.
-          
-          SUPER_MANAGER:
-          - Center field disappears
-          - centerId is cleared
-      ======================================================= */}
-
-      {showCenterField &&
-        formData.role === 'CENTER_ADMIN' && (
-          <div>
-            <label
-              htmlFor="centerId"
-              className="mb-1 block text-sm font-medium text-gray-700"
-            >
-              Center
-            </label>
-
-            <select
-              id="centerId"
-              name="centerId"
-              value={formData.centerId}
-              onChange={handleChange}
-              disabled={loading}
-              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
-            >
-              <option value="">Select center</option>
-
-              {centers.map((center) => (
-                <option
-                  key={center.id}
-                  value={center.id}
-                >
-                  {center.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-      {/* ======================================================
-          ORGANIZATION
-          
-          MANAGER:
-          - Organization field disappears
-          - organizationId is cleared
-          
-          STAFF:
-          - Organization field appears
-      ======================================================= */}
-
-      {showOrganizationField && !isManager && (
+      {/* Center: only shown for CENTER_ADMIN */}
+      {showCenterField && formData.role === 'CENTER_ADMIN' && (
         <div>
-          <label
-            htmlFor="organizationId"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Organization
-
-            {!organizationRequired && (
-              <span className="ml-1 text-xs font-normal text-gray-500">
-                (optional)
-              </span>
-            )}
+          <label htmlFor="centerId" className={labelClassName}>
+            Center
           </label>
 
           <select
-            id="organizationId"
-            name="organizationId"
-            value={formData.organizationId}
+            id="centerId"
+            name="centerId"
+            value={formData.centerId}
             onChange={handleChange}
             disabled={loading}
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+            className={fieldClassName}
           >
-            <option value="">
-              {organizationRequired
-                ? 'Select organization'
-                : 'No organization'}
-            </option>
+            <option value="">Select center</option>
 
-            {organizations.map((organization) => (
-              <option
-                key={organization.id}
-                value={organization.id}
-              >
-                {organization.name}
+            {centers.map((center) => (
+              <option key={center.id} value={center.id}>
+                {center.name}
               </option>
             ))}
           </select>
         </div>
       )}
 
-      {/* ======================================================
-          BUTTONS
-      ======================================================= */}
+      {/* Organization: hidden for MANAGER */}
+      {showOrganizationField && !isManager && (
+        <div>
+          <label
+            htmlFor="organizationId"
+            className={labelClassName}
+          >
+            Organization
 
-      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+            {!organizationRequired && (
+              <span className="ml-1 text-xs font-normal text-gray-500 dark:text-slate-400">
+                (optional)
+              </span>
+            )}
+          </label>
+
+          
+<select
+  id="organizationId"
+  name="organizationId"
+  value={
+    activeOrganizations.some(
+      (organization) => organization.id === formData.organizationId
+    )
+      ? formData.organizationId
+      : ''
+  }
+  onChange={handleChange}
+  disabled={loading}
+  className={fieldClassName}
+>
+  <option value="">
+    {currentOrganizationIsInactive &&
+    formData.organizationId === initialData.organizationId
+      ? 'Current organization is inactive'
+      : organizationRequired
+        ? 'Select organization'
+        : 'No organization'}
+  </option>
+
+  {activeOrganizations.map((organization) => (
+    <option
+      key={organization.id}
+      value={organization.id}
+    >
+      {organization.name}
+    </option>
+  ))}
+</select>
+
+{currentOrganizationIsInactive &&
+  formData.organizationId === initialData.organizationId && (
+    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+      Your current assignment is inactive. It will remain unchanged
+      unless you select an active organization.
+    </p>
+  )}
+
+        </div>
+      )}
+
+      {/* Buttons */}
+      <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 dark:border-slate-700 sm:flex-row sm:justify-end">
         <button
           type="button"
           onClick={onCancel}
           disabled={loading}
-          className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:w-auto"
         >
           Cancel
         </button>
@@ -467,7 +426,7 @@ export default function UserForm({
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-400 sm:w-auto"
         >
           {loading ? 'Saving...' : submitLabel}
         </button>
@@ -475,4 +434,3 @@ export default function UserForm({
     </form>
   );
 }
-

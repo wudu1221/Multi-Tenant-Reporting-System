@@ -1,53 +1,116 @@
 // server/src/services/staffReport.service.js
 // server/src/services/staffReport.service.js
 const prisma = require('../config/db'); //
-// Fetch local organization details for logged-in STAFF
-const getMyOrganization = async (user) => {
-  if (!user.organizationId) {
-    throw new Error('User is not assigned to any local organization.');
+
+// ------------------------------------------
+// Validate staff member's assigned organization
+// ------------------------------------------
+
+const assertActiveAssignedOrganization = async (user) => {
+  if (!user.centerId || !user.organizationId) {
+    const error = new Error(
+      'You must be assigned to a center and organization.'
+    );
+    error.statusCode = 403;
+    throw error;
   }
 
-  const organization = await prisma.organization.findUnique({
-    where: { id: user.organizationId },
-    include: {
-      center: {
-        select: { id: true, name: true, code: true }
-      },
-      globalOrganization: {
-        select: { id: true, name: true, code: true }
-      },
-      _count: {
-        select: { services: true }
-      }
-    }
+  const organization = await prisma.organization.findFirst({
+    where: {
+      id: user.organizationId,
+      centerId: user.centerId,
+      isActive: true,
+    },
+    select: {
+      id: true,
+    },
   });
 
-  if (!organization || !organization.isActive) {
-    throw new Error('Assigned organization is either inactive or does not exist.');
+  if (!organization) {
+    const error = new Error(
+      'Your assigned organization is inactive or unavailable. Please contact your Center Admin.'
+    );
+    error.statusCode = 403;
+    throw error;
+  }
+
+  return organization;
+};
+// Fetch local organization details for logged-in STAFF
+// const getMyOrganization = async (user) => {
+//   if (!user.organizationId) {
+//     throw new Error('User is not assigned to any local organization.');
+//   }
+
+// Fetch local organization details for logged-in STAFF
+const getMyOrganization = async (user) => {
+  await assertActiveAssignedOrganization(user);
+
+  const organization = await prisma.organization.findFirst({
+    where: {
+      id: user.organizationId,
+      centerId: user.centerId,
+      isActive: true,
+    },
+    include: {
+      center: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+        },
+      },
+      globalOrganization: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+        },
+      },
+      _count: {
+        select: {
+          services: true,
+        },
+      },
+    },
+  });
+
+  if (!organization) {
+    const error = new Error(
+      'Your assigned organization is inactive or unavailable. Please contact your Center Admin.'
+    );
+    error.statusCode = 403;
+    throw error;
   }
 
   return organization;
 };
 
 // Fetch local services belonging to the staff member's organization
+// Fetch active services belonging to the staff member's organization
 const getMyServices = async (user) => {
-  if (!user.organizationId) {
-    throw new Error('User is not assigned to any local organization.');
-  }
+  await assertActiveAssignedOrganization(user);
 
   return prisma.service.findMany({
     where: {
       organizationId: user.organizationId,
-      isActive: true, // Only return active local services for data entry
+      isActive: true,
     },
     include: {
       globalService: {
-        select: { id: true, name: true, code: true }
-      }
+        select: {
+          id: true,
+          name: true,
+          code: true,
+        },
+      },
     },
-    orderBy: { name: 'asc' }
+    orderBy: {
+      name: 'asc',
+    },
   });
 };
+
 const isWithinEditWindow = (reportDate) => {
   const now = new Date();
   const dateOfReport = new Date(reportDate);
@@ -58,9 +121,7 @@ const isWithinEditWindow = (reportDate) => {
 const createReport = async (user, data) => {
   const { reportDate, items } = data;
 
-  if (!user.centerId || !user.organizationId) {
-    throw new Error('User must belong to a Center and Organization to submit reports.');
-  }
+ await assertActiveAssignedOrganization(user);
 
   if (!items || !Array.isArray(items) || items.length === 0) {
     throw new Error('At least one report item (service entry) is required.');
@@ -102,69 +163,101 @@ const createReport = async (user, data) => {
     throw new Error(`Daily report for ${submittedDateStr} has already been submitted.`);
   }
 
-  // Fetch all active services for the user's organization
-  const activeServices = await prisma.service.findMany({
-    where: {
-      organizationId: user.organizationId,
-      isActive: true,
+// Fetch active services belonging to the assigned organization
+const activeServices = await prisma.service.findMany({
+  where: {
+    organizationId: user.organizationId,
+    isActive: true,
+  },
+  select: {
+    id: true,
+    name: true,
+    moneyReportingEnabled: true,
+  },
+});
+
+if (activeServices.length === 0) {
+  throw new Error('No active services configured for your organization.');
+}
+
+// Map active services for validation
+const validServiceMap = new Map(
+  activeServices.map((service) => [
+    service.id,
+    {
+      name: service.name,
+      moneyReportingEnabled: service.moneyReportingEnabled,
     },
-    select: { id: true, name: true, moneyReportingEnabled: true },
-  });
+  ])
+);
 
-  if (activeServices.length === 0) {
-    throw new Error('No active services configured for your organization.');
+// Prepare only the services actually performed
+const submittedServiceIds = new Set();
+
+const preparedItems = items.map((item) => {
+  const serviceId = item.serviceId || item.localServiceId;
+
+  if (!serviceId) {
+    throw new Error('Every report item must have a service ID.');
   }
 
-  // --- RESTRICTION 3: Ensure Every Active Service Has Required Fields Filled ---
-  const submittedMap = new Map();
-  items.forEach((item) => {
-    const targetId = item.serviceId || item.localServiceId;
-    if (targetId) {
-      submittedMap.set(targetId, item);
-    }
-  });
+  if (submittedServiceIds.has(serviceId)) {
+    throw new Error(`Duplicate report entry for service ID: ${serviceId}.`);
+  }
 
-  for (const svc of activeServices) {
-    const item = submittedMap.get(svc.id);
+  submittedServiceIds.add(serviceId);
 
-    // Ensure item exists in payload
-    if (!item) {
-      throw new Error(`Missing required report entry for active service: "${svc.name}".`);
-    }
+  const service = validServiceMap.get(serviceId);
 
-    // Check serviceCount
-    const count = parseInt(item.serviceCount, 10);
-    if (isNaN(count) || item.serviceCount === '' || item.serviceCount === null || item.serviceCount === undefined) {
-      throw new Error(`Service count is required for "${svc.name}".`);
-    }
+  if (!service) {
+    throw new Error(
+      `Service ID ${serviceId} is inactive or does not belong to your organization.`
+    );
+  }
 
-    // Check moneyReceived if financial reporting is enabled
-    if (svc.moneyReportingEnabled) {
-      const money = parseFloat(item.moneyReceived);
-      if (isNaN(money) || item.moneyReceived === '' || item.moneyReceived === null || item.moneyReceived === undefined) {
-        throw new Error(`Revenue value is required for "${svc.name}".`);
+  const count = Number(item.serviceCount);
+
+  if (
+    item.serviceCount === '' ||
+    item.serviceCount === null ||
+    item.serviceCount === undefined ||
+    !Number.isInteger(count) ||
+    count <= 0
+  ) {
+    throw new Error(
+      `Service count must be a positive whole number for "${service.name}".`
+    );
+  }
+
+  let moneyReceived = null;
+
+  if (service.moneyReportingEnabled) {
+    const rawMoney = item.moneyReceived;
+
+    // Revenue is optional
+    if (
+      rawMoney !== '' &&
+      rawMoney !== null &&
+      rawMoney !== undefined
+    ) {
+      const money = Number(rawMoney);
+
+      if (!Number.isFinite(money) || money < 0) {
+        throw new Error(
+          `Revenue for "${service.name}" must be zero or greater.`
+        );
       }
+
+      moneyReceived = money;
     }
   }
 
-  const validServiceMap = new Map(activeServices.map((s) => [s.id, s.moneyReportingEnabled]));
-
-  // Build items array for database insert
-  const preparedItems = items.map((item) => {
-    const targetServiceId = item.serviceId || item.localServiceId;
-
-    if (!validServiceMap.has(targetServiceId)) {
-      throw new Error(`Service ID ${targetServiceId} is invalid or does not belong to your organization.`);
-    }
-
-    const isMoneyAllowed = validServiceMap.get(targetServiceId);
-
-    return {
-      serviceId: targetServiceId,
-      serviceCount: parseInt(item.serviceCount, 10) || 0,
-      moneyReceived: isMoneyAllowed ? parseFloat(item.moneyReceived) || 0 : null,
-    };
-  });
+  return {
+    serviceId,
+    serviceCount: count,
+    moneyReceived,
+  };
+});
 
   // Transaction: Create DailyReport and nested ReportItems
   return prisma.dailyReport.create({
@@ -239,6 +332,7 @@ const getMyReports = async (user, query = {}) => {
 
 // 3. UPDATE DAILY REPORT & REPORT ITEMS (WITH 2-DAY EDIT WINDOW RESTRICTION)
 const updateReport = async (user, reportId, data) => {
+    await assertActiveAssignedOrganization(user);
   // Validate incoming body payload
   if (!data || !data.items || !Array.isArray(data.items) || data.items.length === 0) {
     throw new Error('At least one report item (service entry) is required to update.');
@@ -257,9 +351,22 @@ const updateReport = async (user, reportId, data) => {
   }
 
   // 2. Check Ownership
-  if (report.submittedById !== user.id) {
-    throw new Error('Unauthorized: You can only edit your own reports.');
-  }
+if (report.submittedById !== user.id) {
+  const error = new Error('Unauthorized: You can only edit your own reports.');
+  error.statusCode = 403;
+  throw error;
+}
+
+if (
+  report.centerId !== user.centerId ||
+  report.organizationId !== user.organizationId
+) {
+  const error = new Error(
+    'You can only edit reports belonging to your currently assigned organization.'
+  );
+  error.statusCode = 403;
+  throw error;
+}
 
   // 3. Validate 2-Day Edit Window
   if (!isWithinEditWindow(report.reportDate)) {
@@ -267,28 +374,95 @@ const updateReport = async (user, reportId, data) => {
   }
 
   // 4. Fetch valid active service IDs under user's organization
-  const validServices = await prisma.service.findMany({
-    where: { organizationId: user.organizationId, isActive: true },
-    select: { id: true, moneyReportingEnabled: true },
-  });
+// Fetch active services belonging to the assigned organization
+const validServices = await prisma.service.findMany({
+  where: {
+    organizationId: user.organizationId,
+    isActive: true,
+  },
+  select: {
+    id: true,
+    name: true,
+    moneyReportingEnabled: true,
+  },
+});
 
-  const validServiceMap = new Map(validServices.map((s) => [s.id, s.moneyReportingEnabled]));
+const validServiceMap = new Map(
+  validServices.map((service) => [
+    service.id,
+    {
+      name: service.name,
+      moneyReportingEnabled: service.moneyReportingEnabled,
+    },
+  ])
+);
 
-  // 5. Validate & prepare items outside transaction (fail-fast)
-  const preparedItems = items.map((item) => {
-    if (!validServiceMap.has(item.serviceId)) {
-      throw new Error(`Service ID ${item.serviceId} is invalid or does not belong to your organization.`);
+const submittedServiceIds = new Set();
+
+const preparedItems = items.map((item) => {
+  const serviceId = item.serviceId || item.localServiceId;
+
+  if (!serviceId) {
+    throw new Error('Every report item must have a service ID.');
+  }
+
+  if (submittedServiceIds.has(serviceId)) {
+    throw new Error(`Duplicate report entry for service ID: ${serviceId}.`);
+  }
+
+  submittedServiceIds.add(serviceId);
+
+  const service = validServiceMap.get(serviceId);
+
+  if (!service) {
+    throw new Error(
+      `Service ID ${serviceId} is inactive or does not belong to your organization.`
+    );
+  }
+
+  const count = Number(item.serviceCount);
+
+  if (
+    item.serviceCount === '' ||
+    item.serviceCount === null ||
+    item.serviceCount === undefined ||
+    !Number.isInteger(count) ||
+    count <= 0
+  ) {
+    throw new Error(
+      `Service count must be a positive whole number for "${service.name}".`
+    );
+  }
+
+  let moneyReceived = null;
+
+  if (service.moneyReportingEnabled) {
+    const rawMoney = item.moneyReceived;
+
+    if (
+      rawMoney !== '' &&
+      rawMoney !== null &&
+      rawMoney !== undefined
+    ) {
+      const money = Number(rawMoney);
+
+      if (!Number.isFinite(money) || money < 0) {
+        throw new Error(
+          `Revenue for "${service.name}" must be zero or greater.`
+        );
+      }
+
+      moneyReceived = money;
     }
+  }
 
-    const isMoneyAllowed = validServiceMap.get(item.serviceId);
-
-    return {
-      reportId,
-      serviceId: item.serviceId,
-      serviceCount: parseInt(item.serviceCount, 10),
-      moneyReceived: isMoneyAllowed && item.moneyReceived ? parseFloat(item.moneyReceived) : null,
-    };
-  });
+  return {
+    reportId,
+    serviceId,
+    serviceCount: count,
+    moneyReceived,
+  };
+});
 
   // 6. Transaction: Replace existing ReportItems with updated ones
   return prisma.$transaction(async (tx) => {

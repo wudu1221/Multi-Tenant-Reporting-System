@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 
@@ -10,55 +9,36 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex">
-      {/* =========================================
-          SIDEBAR
-          Always dark blue regardless of theme
-      ========================================== */}
+    <div className="flex h-dvh overflow-hidden">
+      {/* Sidebar */}
       <Sidebar
         isOpen={sidebarOpen}
         setIsOpen={setSidebarOpen}
       />
 
-      {/* =========================================
-          MAIN APPLICATION AREA
-      ========================================== */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        {/* =========================================
-            NAVBAR
-            Always dark blue regardless of theme
-        ========================================== */}
+      {/* Main application area */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Navbar */}
         <Navbar
           onMenuClick={() => setSidebarOpen(true)}
         />
 
-        {/* =========================================
-            PAGE CONTENT / WORKSPACE
-
-            Light theme:
-              bg-slate-100
-
-            Dark theme:
-              bg-slate-950
-        ========================================== */}
+        {/* Independently scrolling workspace */}
         <main
           className="
-            flex-1
+            min-h-0
             min-w-0
-
+            flex-1
+            overflow-y-auto
+            overflow-x-hidden
             p-3
             sm:p-4
             lg:p-6
             xl:p-8
-
-            overflow-x-hidden
-
             bg-slate-100
             dark:bg-slate-950
-
             text-slate-900
             dark:text-slate-100
-
             transition-colors
             duration-200
           "
@@ -66,10 +46,7 @@ export default function Layout() {
           <Outlet />
         </main>
 
-        {/* =========================================
-            FOOTER
-            Always blue gradient regardless of theme
-        ========================================== */}
+        {/* Full-width footer: outside the padded main */}
         <Footer />
       </div>
     </div>

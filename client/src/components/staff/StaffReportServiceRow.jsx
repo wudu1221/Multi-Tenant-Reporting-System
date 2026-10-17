@@ -34,11 +34,11 @@ export default function StaffReportServiceRow({
               Services Served
             </label>
 
-            <input
-              id={`service-count-${service.id}`}
-              type="number"
-              min="0"
-              required
+           <input
+         id={`service-count-${service.id}`}
+        type="number"
+         min="0"
+         step="1"
               placeholder="0"
               value={values?.serviceCount ?? ''}
               onChange={(e) =>
@@ -61,26 +61,21 @@ export default function StaffReportServiceRow({
               Revenue (ETB)
             </label>
 
-            <input
-              id={`revenue-${service.id}`}
-              type="number"
-              min="0"
-              step="0.01"
-              required={isMoneyEnabled}
-              placeholder={isMoneyEnabled ? '0.00' : 'N/A'}
-              disabled={!isMoneyEnabled}
-              value={
-                isMoneyEnabled
-                  ? values?.moneyReceived ?? ''
-                  : ''
-              }
-              onChange={(e) =>
-                onChange(
-                  service.id,
-                  'moneyReceived',
-                  e.target.value
-                )
-              }
+           <input
+  id={`revenue-${service.id}`}
+  type="number"
+  min="0"
+  step="0.01"
+  placeholder={isMoneyEnabled ? 'Optional' : 'N/A'}
+  disabled={!isMoneyEnabled}
+  value={
+    isMoneyEnabled
+      ? values?.moneyReceived ?? ''
+      : ''
+  }
+  onChange={(e) =>
+    onChange(service.id, 'moneyReceived', e.target.value)
+  }
               className={`w-full rounded-lg border px-3 py-2 text-center text-sm font-medium focus:outline-none ${
                 isMoneyEnabled
                   ? 'border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'

@@ -70,17 +70,7 @@ export default function Navbar({ onMenuClick }) {
       {/* =========================================
           NAVBAR
       ========================================== */}
-      <header
-        className="
-          sticky top-0 z-30
-          h-16 shrink-0
-
-          bg-slate-950
-          border-b border-slate-800
-
-          text-white
-        "
-      >
+<header className="sticky top-0 z-50 h-16 shrink-0 bg-slate-950 border-b border-slate-800 text-white">
         <div
           className="
             h-full

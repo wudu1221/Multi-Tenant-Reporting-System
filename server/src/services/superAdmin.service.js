@@ -191,7 +191,9 @@ const createUser = async (userData) => {
 // currentUserId must come from the authenticated token.
 const updateUser = async (userId, data, currentUserId) => {
   if (userId === currentUserId) {
-    const error = new Error('You cannot edit your own account here.');
+    const error = new Error(
+      'You cannot edit your own account here.'
+    );
     error.statusCode = 403;
     throw error;
   }
@@ -266,6 +268,13 @@ const updateUser = async (userId, data, currentUserId) => {
     }
   }
 
+  // Hash a new password only when one was supplied.
+  const passwordHash =
+    typeof data.password === 'string' &&
+    data.password.length > 0
+      ? await bcrypt.hash(data.password, 12)
+      : undefined;
+
   return prisma.user.update({
     where: { id: userId },
     data: {
@@ -277,6 +286,9 @@ const updateUser = async (userId, data, currentUserId) => {
       }),
       ...(data.email !== undefined && {
         email: data.email.trim().toLowerCase(),
+      }),
+      ...(passwordHash !== undefined && {
+        passwordHash,
       }),
       role,
       centerId: role === 'CENTER_ADMIN' ? centerId : null,
@@ -294,6 +306,7 @@ const updateUser = async (userId, data, currentUserId) => {
     },
   });
 };
+
 
 // Prevent self-deactivation and restrict targets to managed roles.
 const toggleUserStatus = async (

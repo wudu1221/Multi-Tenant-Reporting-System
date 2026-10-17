@@ -18,6 +18,7 @@ import StaffReportEditForm from '../../components/staff/StaffReportEditForm';
 export default function StaffHistory() {
 const [reports, setReports] = useState([]);
 const [loading, setLoading] = useState(true);
+const [services, setServices] = useState([]);
 
 // Search & pagination
 const [searchQuery, setSearchQuery] = useState('');
@@ -41,26 +42,51 @@ fetchHistory();
 }, []);
 
 const fetchHistory = async () => {
-try {
-setLoading(true);
-  const response = await api.get('/reports/my-reports');
+  try {
+    setLoading(true);
 
-  setReports(
-    Array.isArray(response.data)
-      ? response.data
-      : response.data.reports || []
-  );
-} catch (err) {
-  setFeedback({
-    type: 'error',
-    message:
-      err.response?.data?.message ||
-      'Failed to fetch submission history.',
-  });
-} finally {
-  setLoading(false);
-}
+    // Load report history independently
+    const reportsResponse = await api.get('/reports/my-reports');
+    const reportsData = reportsResponse.data;
 
+    setReports(
+      Array.isArray(reportsData.reports)
+        ? reportsData.reports
+        : Array.isArray(reportsData.data)
+          ? reportsData.data
+          : Array.isArray(reportsData)
+            ? reportsData
+            : []
+    );
+
+    // Load active services separately.
+    // Failure here must not hide historical reports.
+    try {
+      const servicesResponse = await api.get('/reports/my-services');
+      const servicesData = servicesResponse.data;
+
+      setServices(
+        Array.isArray(servicesData.data)
+          ? servicesData.data
+          : Array.isArray(servicesData.services)
+            ? servicesData.services
+            : Array.isArray(servicesData)
+              ? servicesData
+              : []
+      );
+    } catch {
+      setServices([]);
+    }
+  } catch (err) {
+    setFeedback({
+      type: 'error',
+      message:
+        err.response?.data?.message ||
+        'Failed to fetch submission history.',
+    });
+  } finally {
+    setLoading(false);
+  }
 };
 
 // Reset page when search changes
@@ -167,33 +193,32 @@ return filteredReports.slice(
 
 // Open edit modal
 const handleOpenEditModal = (report) => {
-setSelectedReport(report);
-setEditItems(
-  (report.items || []).map((item) => ({
-    id: item.id,
+  setSelectedReport(report);
 
-    serviceId:
-      item.serviceId || item.localServiceId,
+  const existingItems = report.items || [];
 
-    serviceName:
-      item.service?.name ||
-      item.localService?.name ||
-      'Service',
+  // Show every active service, filling in values for
+  // services that were already included in this report.
+  const formItems = services.map((service) => {
+    const existingItem = existingItems.find(
+      (item) =>
+        (item.serviceId || item.localServiceId) === service.id
+    );
 
-    serviceCount: item.serviceCount ?? '',
-    moneyReceived: item.moneyReceived ?? '',
+    return {
+      id: existingItem?.id || service.id,
+      serviceId: service.id,
+      serviceName: service.name,
+      serviceCount: existingItem?.serviceCount ?? '',
+      moneyReceived: existingItem?.moneyReceived ?? '',
+      moneyReportingEnabled:
+        service.moneyReportingEnabled ??
+        service.hasFinancials ??
+        true,
+    };
+  });
 
-    // moneyReportingEnabled:
-    //   item.service?.moneyReportingEnabled ?? true,
-  
-moneyReportingEnabled:
-  item.service?.moneyReportingEnabled ??
-  item.localService?.moneyReportingEnabled ??
-  true,
-
-  }))
-);
-
+  setEditItems(formItems);
 };
 
 // Close edit modal
@@ -220,48 +245,99 @@ setEditItems(updated);
 
 // Update report
 const handleUpdateReport = async (e) => {
-e.preventDefault();
+  e.preventDefault();
 
-setIsUpdating(true);
+  setIsUpdating(true);
+  setFeedback({ type: '', message: '' });
 
-setFeedback({
-  type: '',
-  message: '',
-});
+  try {
+    const items = [];
 
-try {
-  await api.put(`/reports/${selectedReport.id}`, {
-    items: editItems.map((item) => ({
-      serviceId: item.serviceId,
+    for (const item of editItems) {
+      const rawCount = item.serviceCount ?? '';
+      const rawMoney = item.moneyReceived ?? '';
 
-      serviceCount:
-        parseInt(item.serviceCount, 10) || 0,
+      const countEmpty = String(rawCount).trim() === '';
+      const moneyEmpty = String(rawMoney).trim() === '';
 
-      moneyReceived:
-        parseFloat(item.moneyReceived) || 0,
-    })),
-  });
+      // Skip services with no count and no revenue
+      if (countEmpty && moneyEmpty) {
+        continue;
+      }
 
-  setFeedback({
-    type: 'success',
-    message: 'Report updated successfully!',
-  });
+      if (countEmpty && !moneyEmpty) {
+        throw new Error(
+          `Enter the service count for "${item.serviceName}" or clear its revenue field.`
+        );
+      }
 
-  setSelectedReport(null);
-  setEditItems([]);
+      const count = Number(rawCount);
 
-  fetchHistory();
-} catch (err) {
-  setFeedback({
-    type: 'error',
-    message:
-      err.response?.data?.message ||
-      'Failed to update report within 48-hour limit.',
-  });
-} finally {
-  setIsUpdating(false);
-}
+      if (!Number.isInteger(count) || count < 0) {
+        throw new Error(
+          `Service count for "${item.serviceName}" must be a whole number of zero or greater.`
+        );
+      }
 
+      if (count === 0) {
+        if (!moneyEmpty) {
+          throw new Error(
+            `Clear the revenue field for "${item.serviceName}" because its service count is zero.`
+          );
+        }
+
+        continue;
+      }
+
+      let moneyReceived = null;
+
+      if (item.moneyReportingEnabled && !moneyEmpty) {
+        const money = Number(rawMoney);
+
+        if (!Number.isFinite(money) || money < 0) {
+          throw new Error(
+            `Revenue for "${item.serviceName}" must be zero or greater.`
+          );
+        }
+
+        moneyReceived = money;
+      }
+
+      items.push({
+        serviceId: item.serviceId,
+        serviceCount: count,
+        moneyReceived,
+      });
+    }
+
+    if (items.length === 0) {
+      throw new Error(
+        'Enter a positive service count for at least one service before saving.'
+      );
+    }
+
+    await api.put(`/reports/${selectedReport.id}`, { items });
+
+    setFeedback({
+      type: 'success',
+      message: 'Report updated successfully!',
+    });
+
+    setSelectedReport(null);
+    setEditItems([]);
+
+    await fetchHistory();
+  } catch (err) {
+    setFeedback({
+      type: 'error',
+      message:
+        err.response?.data?.message ||
+        err.message ||
+        'Failed to update the report.',
+    });
+  } finally {
+    setIsUpdating(false);
+  }
 };
 
 // Loading

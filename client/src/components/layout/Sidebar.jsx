@@ -47,11 +47,11 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         path: '/super-admin/global-services',
         icon: FileText,
       },
-      {
-        name: 'Audit Logs',
-        path: '/super-admin/audit-logs',
-        icon: FileText,
-      },
+      // {
+      //   name: 'Audit Logs',
+      //   path: '/super-admin/audit-logs',
+      //   icon: FileText,
+      // },
     ],
 
     SUPER_MANAGER: [

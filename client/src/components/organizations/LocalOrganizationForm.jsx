@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 export default function LocalOrganizationForm({
@@ -10,14 +11,20 @@ export default function LocalOrganizationForm({
   onSubmit,
   onCancel,
 }) {
+  const labelClass =
+    'mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300';
+
+  const fieldClass =
+    'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500';
+
   return (
-    <form
-      onSubmit={onSubmit}
-      className="space-y-5"
-    >
+    <form onSubmit={onSubmit} className="space-y-5">
       {/* Error */}
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+        >
           {error}
         </div>
       )}
@@ -26,7 +33,7 @@ export default function LocalOrganizationForm({
       <div>
         <label
           htmlFor="global-organization"
-          className="mb-1 block text-sm font-medium text-gray-700"
+          className={labelClass}
         >
           Global Template (Optional)
         </label>
@@ -35,7 +42,7 @@ export default function LocalOrganizationForm({
           id="global-organization"
           value={formData.globalOrganizationId}
           onChange={onGlobalSelect}
-          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className={fieldClass}
         >
           <option value="">
             -- No Global Link (Custom) --
@@ -51,7 +58,7 @@ export default function LocalOrganizationForm({
           ))}
         </select>
 
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
           Selecting a global organization will automatically
           fill the name and code.
         </p>
@@ -61,7 +68,7 @@ export default function LocalOrganizationForm({
       <div>
         <label
           htmlFor="local-organization-name"
-          className="mb-1 block text-sm font-medium text-gray-700"
+          className={labelClass}
         >
           Name
         </label>
@@ -77,7 +84,7 @@ export default function LocalOrganizationForm({
               name: e.target.value,
             })
           }
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className={fieldClass}
         />
       </div>
 
@@ -85,7 +92,7 @@ export default function LocalOrganizationForm({
       <div>
         <label
           htmlFor="local-organization-code"
-          className="mb-1 block text-sm font-medium text-gray-700"
+          className={labelClass}
         >
           Code
         </label>
@@ -101,16 +108,16 @@ export default function LocalOrganizationForm({
               code: e.target.value,
             })
           }
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className={`${fieldClass} font-mono`}
         />
       </div>
 
       {/* Buttons */}
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 dark:border-slate-700 sm:flex-row sm:justify-end">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+          className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
         >
           Cancel
         </button>
@@ -119,9 +126,7 @@ export default function LocalOrganizationForm({
           type="submit"
           className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          {editingOrgId
-            ? 'Save Changes'
-            : 'Create Organization'}
+          {editingOrgId ? 'Save Changes' : 'Create Organization'}
         </button>
       </div>
     </form>
